@@ -852,7 +852,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.21";
+        private const string Version = "0.2.22";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -874,7 +874,7 @@ namespace MscCoop.Launcher
         private FlatButton _copyButton;
         private FlatButton _joinButton;
         private FlatButton _languageButton;
-        private TextBox _changelogText;
+        private RichTextBox _changelogText;
         private ListBox _modsList;
         private Label _modsInfo;
         private readonly Dictionary<string, string> _modPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -1237,17 +1237,18 @@ namespace MscCoop.Launcher
             Controls.Add(card);
             _pages[1].Add(card);
 
-            TextBox text = new TextBox();
-            text.Multiline = true;
+            RichTextBox text = new RichTextBox();
             text.ReadOnly = true;
             text.BorderStyle = BorderStyle.None;
-            text.ScrollBars = ScrollBars.Vertical;
+            text.ScrollBars = RichTextBoxScrollBars.Vertical;
+            text.DetectUrls = false;
             text.BackColor = Theme.Card;
             text.ForeColor = Color.FromArgb(214, 219, 226);
-            text.Font = new Font("Consolas", 15F, FontStyle.Regular, GraphicsUnit.Pixel);
-            text.SetBounds(34, 70, 906, 370);
+            text.Font = new Font("Segoe UI", 14F, FontStyle.Regular, GraphicsUnit.Pixel);
+            text.SetBounds(34, 76, 906, 360);
+            text.Margin = new Padding(0);
             _changelogText = text;
-            text.Text = SelectReleaseNotes(_lastReleaseBody);
+            SetReleaseNotes(SelectReleaseNotes(_lastReleaseBody));
             card.Controls.Add(text);
         }
 
@@ -1273,7 +1274,7 @@ namespace MscCoop.Launcher
                     if (!String.IsNullOrWhiteSpace(releaseBody))
                     {
                         string notes = SelectReleaseNotes(releaseBody);
-                        try { BeginInvoke((MethodInvoker)delegate { if (!IsDisposed && _changelogText != null) _changelogText.Text = notes; }); } catch { }
+                        try { BeginInvoke((MethodInvoker)delegate { if (!IsDisposed && _changelogText != null) SetReleaseNotes(notes); }); } catch { }
                     }
                     string remoteVersion = tag.TrimStart('v', 'V');
                     Version latest, current;
@@ -1362,6 +1363,16 @@ namespace MscCoop.Launcher
                    "e o conte\u00fado dele aparecer\u00e1 aqui.";
         }
 
+        private void LayoutTabs()
+        {
+            int x = 214;
+            for (int i = 0; i < _tabs.Length; i++)
+            {
+                if (_tabs[i] == null) continue;
+                _tabs[i].Location = new Point(x, 44);
+                x += _tabs[i].Width + 40;
+            }
+        }
         private void SwitchTab(int index)
         {
             for (int i = 0; i < _pages.Length; i++)
@@ -1528,10 +1539,11 @@ namespace MscCoop.Launcher
             if (_tabs[0] != null) _tabs[0].SetCaption(T("JOGO", "GAME"));
             if (_tabs[1] != null) _tabs[1].SetCaption(T("NOVIDADES", "NEWS"));
             if (_tabs[2] != null) _tabs[2].SetCaption("MODS");
+            LayoutTabs();
             TranslateControlTree(this);
             if (_createChoicePanel != null) _createChoicePanel.Invalidate();
             if (_changelogText != null && !String.IsNullOrWhiteSpace(_lastReleaseBody))
-                _changelogText.Text = SelectReleaseNotes(_lastReleaseBody);
+                SetReleaseNotes(SelectReleaseNotes(_lastReleaseBody));
             RefreshModsList();
             Invalidate(true);
         }
@@ -1561,6 +1573,62 @@ namespace MscCoop.Launcher
         }
 
         private string _lastReleaseBody = String.Empty;
+        private void SetReleaseNotes(string notes)
+        {
+            if (_changelogText == null) return;
+            _changelogText.SuspendLayout();
+            _changelogText.Clear();
+            string[] lines = (notes ?? String.Empty).Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
+            bool titleWritten = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                if (line.Length == 0) { _changelogText.AppendText("\n"); continue; }
+                if (!titleWritten)
+                {
+                    while (line.StartsWith("#")) line = line.Substring(1).Trim();
+                    _changelogText.SelectionFont = new Font("Segoe UI", 19F, FontStyle.Bold, GraphicsUnit.Pixel);
+                    _changelogText.SelectionColor = Theme.Gold;
+                    _changelogText.AppendText(line + "\n");
+                    titleWritten = true;
+                }
+                else if (line.StartsWith("- ") || line.StartsWith("* "))
+                {
+                    _changelogText.SelectionIndent = 18;
+                    _changelogText.SelectionHangingIndent = 12;
+                    _changelogText.SelectionFont = new Font("Segoe UI", 13F, FontStyle.Regular, GraphicsUnit.Pixel);
+                    _changelogText.SelectionColor = Color.FromArgb(224, 229, 237);
+                    _changelogText.AppendText("•  " + line.Substring(2).Trim() + "\n");
+                    _changelogText.SelectionIndent = 0;
+                    _changelogText.SelectionHangingIndent = 0;
+                }
+                else if (line.StartsWith("Note:", StringComparison.OrdinalIgnoreCase) ||
+                         line.StartsWith("Observação:", StringComparison.OrdinalIgnoreCase) ||
+                         line.StartsWith("Observacao:", StringComparison.OrdinalIgnoreCase))
+                {
+                    _changelogText.SelectionFont = new Font("Segoe UI", 13F, FontStyle.Bold, GraphicsUnit.Pixel);
+                    _changelogText.SelectionColor = Theme.Gold;
+                    _changelogText.AppendText(line + "\n");
+                }
+                else if (line.StartsWith("This is a beta", StringComparison.OrdinalIgnoreCase) ||
+                         line.StartsWith("Esta é uma versão beta", StringComparison.OrdinalIgnoreCase) ||
+                         line.StartsWith("Esta e uma versao beta", StringComparison.OrdinalIgnoreCase))
+                {
+                    _changelogText.SelectionFont = new Font("Segoe UI", 12F, FontStyle.Italic, GraphicsUnit.Pixel);
+                    _changelogText.SelectionColor = Theme.Muted;
+                    _changelogText.AppendText(line + "\n");
+                }
+                else
+                {
+                    _changelogText.SelectionFont = new Font("Segoe UI", 13F, FontStyle.Regular, GraphicsUnit.Pixel);
+                    _changelogText.SelectionColor = Color.FromArgb(214, 219, 226);
+                    _changelogText.AppendText(line + "\n");
+                }
+            }
+            _changelogText.SelectionStart = 0;
+            _changelogText.SelectionLength = 0;
+            _changelogText.ResumeLayout();
+        }
         private string SelectReleaseNotes(string body)
         {
             if (String.IsNullOrWhiteSpace(body)) body = ReadChangelog();
