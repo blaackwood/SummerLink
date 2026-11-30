@@ -56,12 +56,18 @@ try {
     Add-Type -AssemblyName System.Drawing
     $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($launcher)
     if ($null -eq $icon) { throw 'Launcher executable has no native Windows icon.' }
-    $icon.Dispose()
+    $iconBitmap = $icon.ToBitmap()
+    try {
+        if ($iconBitmap.GetPixel(0, 0).A -ne 0 -or $iconBitmap.GetPixel($iconBitmap.Width - 1, $iconBitmap.Height - 1).A -ne 0) {
+            throw 'Launcher icon corners are not transparent; a visible border may be present.'
+        }
+    }
+    finally { $iconBitmap.Dispose(); $icon.Dispose() }
     $launcherAssembly = [Reflection.Assembly]::LoadFile($launcher)
     $launcherType = $launcherAssembly.GetType('MscCoop.Launcher.LauncherForm', $true)
     $versionField = $launcherType.GetField('Version', [Reflection.BindingFlags]'Static,NonPublic')
-    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.29') {
-        throw 'Update launcher version is not 0.2.29.'
+    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.30') {
+        throw 'Update launcher version is not 0.2.30.'
     }
 
     $verify = Start-Process -FilePath $updater -ArgumentList @('--verify', ('"' + $zipPath + '"')) -Wait -PassThru -NoNewWindow

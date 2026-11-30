@@ -34,7 +34,7 @@ internal static class RunSetupSelfTest
         });
         if (allowed.AllowAutoRedirect)
             throw new InvalidOperationException("Automatic redirects were not disabled.");
-        if (!String.Equals(allowed.UserAgent, "SummerLink-Setup/0.2.29", StringComparison.Ordinal))
+        if (!String.Equals(allowed.UserAgent, "SummerLink-Setup/0.2.30", StringComparison.Ordinal))
             throw new InvalidOperationException("Installer User-Agent version mismatch.");
 
         ExpectRejected(requestMethod, "http://maceeiko.dev:2443/mods/ver?modid=BeerMPpublicrelease");
@@ -52,7 +52,7 @@ internal static class RunSetupSelfTest
             throw new InvalidOperationException("Missing installer publisher/project metadata.");
         if (!String.Equals(info.ProductName, "SummerLink", StringComparison.Ordinal))
             throw new InvalidOperationException("Missing installer product metadata.");
-        if (!String.Equals(info.FileVersion, "0.2.29.0", StringComparison.Ordinal))
+        if (!String.Equals(info.FileVersion, "0.2.30.0", StringComparison.Ordinal))
             throw new InvalidOperationException("Installer file version mismatch.");
         Console.WriteLine("FILE_METADATA=PASS");
     }
