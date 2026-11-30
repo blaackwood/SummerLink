@@ -36,7 +36,7 @@ header {
 
 .brand {
   font: 900 23px 'Barlow Condensed', sans-serif;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -50,7 +50,11 @@ header {
   display: block;
   object-fit: contain;
 }
-.brand span, em { color: var(--yellow); }
+.brand span {
+  color: var(--yellow);
+  margin-left: -2px;
+}
+em { color: var(--yellow); }
 
 nav {
   display: flex;
