@@ -114,7 +114,10 @@ button {
 }
 
 .art {
-  height: 390px;
+  width: min(100%, 390px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  justify-self: center;
   min-width: 0;
   overflow: hidden;
   background:
@@ -132,11 +135,16 @@ button {
 }
 .art img {
   display: block;
-  width: auto;
-  height: auto;
-  max-width: 86%;
-  max-height: 86%;
+  width: 94%;
+  height: 94%;
+  max-width: none;
+  max-height: none;
   object-fit: contain;
+  object-position: center center;
+  justify-self: center;
+  align-self: center;
+  margin: auto;
+  transform: translateY(-2px);
   filter: drop-shadow(0 25px 25px rgba(0, 0, 0, .55));
 }
 
@@ -242,7 +250,11 @@ footer small {
     grid-template-columns: 1fr;
     padding-top: 50px;
   }
-  .art { height: 270px; }
+  .art {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
   .cards { grid-template-columns: 1fr; }
   h2 { font-size: 44px; }
   header { padding: 0 18px; }
