@@ -1252,53 +1252,62 @@ namespace MscCoop.Plugin
             bool mainMenuScene = String.Equals(Application.loadedLevelName, "MainMenu", StringComparison.OrdinalIgnoreCase);
             bool drawCoopMenu = mainMenuScene && _mainMenuOverlayVisible && !_showWindow && _mainMenu != null;
             bool summerLinkActive = _wantsSummerLinkRuntime || _usingSummerLinkRuntime;
+            bool allowOwnMenuUi = drawCoopMenu && summerLinkActive;
             SummerLinkMenuGuiFilter.SetActive(summerLinkActive, drawCoopMenu);
             SummerLinkSceneBrandingHider.Apply(summerLinkActive);
             OriginalMenuHider.Apply(drawCoopMenu);
-            if (drawCoopMenu)
+
+            if (allowOwnMenuUi) SummerLinkMenuGuiFilter.BeginSummerLinkUi();
+            try
             {
-                if (_wantsSummerLinkRuntime || _usingSummerLinkRuntime)
+                if (drawCoopMenu)
                 {
-                    string lobbyCode = _summerLinkTransport != null ? _summerLinkTransport.GetCurrentLobbyCode() : String.Empty;
-                    _mainMenu.DrawSummerLink(
-                        _inLobby, _connected, lobbyCode, _summerLinkCommandStatus,
-                        _launcherBridge != null ? _launcherBridge.SelectedSkin : "classic",
-                        ShowOriginalGameMenu,
-                        delegate { HandleSummerLinkLauncherCommand("CREATE_SUMMERLINK_LOBBY"); },
-                        delegate(string code) { HandleSummerLinkLauncherCommand("JOIN_SUMMERLINK|" + code); },
-                        QuitGame);
+                    if (summerLinkActive)
+                    {
+                        string lobbyCode = _summerLinkTransport != null ? _summerLinkTransport.GetCurrentLobbyCode() : String.Empty;
+                        _mainMenu.DrawSummerLink(
+                            _inLobby, _connected, lobbyCode, _summerLinkCommandStatus,
+                            _launcherBridge != null ? _launcherBridge.SelectedSkin : "classic",
+                            ShowOriginalGameMenu,
+                            delegate { HandleSummerLinkLauncherCommand("CREATE_SUMMERLINK_LOBBY"); },
+                            delegate(string code) { HandleSummerLinkLauncherCommand("JOIN_SUMMERLINK|" + code); },
+                            QuitGame);
+                    }
+                    else
+                    {
+                        _mainMenu.Draw(
+                            _steamReady, _steamName, _status, _inLobby, _isHost, _connected,
+                            _peerName, _lobbyId, _launcherBridge != null ? _launcherBridge.SelectedSkin : "classic",
+                            _lastError, CreateLobby, OpenSteamFriends, OpenPublicLobbies,
+                            InviteFriend, LeaveLobby, SelectPlayerSkin, ShowOriginalGameMenu, QuitGame);
+                    }
                 }
-                else
+
+                SummerLinkBrandingOverlay.Draw(summerLinkActive);
+
+                if (_satsumaSyncBridge != null && !String.IsNullOrEmpty(_satsumaSyncBridge.DriverPrompt))
                 {
-                    _mainMenu.Draw(
-                        _steamReady, _steamName, _status, _inLobby, _isHost, _connected,
-                        _peerName, _lobbyId, _launcherBridge != null ? _launcherBridge.SelectedSkin : "classic",
-                        _lastError, CreateLobby, OpenSteamFriends, OpenPublicLobbies,
-                        InviteFriend, LeaveLobby, SelectPlayerSkin, ShowOriginalGameMenu, QuitGame);
+                    if (_vehiclePromptStyle == null)
+                    {
+                        _vehiclePromptStyle = new GUIStyle(GUI.skin.label);
+                        _vehiclePromptStyle.fontSize = 15;
+                        _vehiclePromptStyle.fontStyle = FontStyle.Bold;
+                        _vehiclePromptStyle.alignment = TextAnchor.MiddleCenter;
+                        _vehiclePromptStyle.normal.textColor = Color.white;
+                    }
+                    GUI.Label(new Rect(0f, Screen.height * 0.82f, Screen.width, 32f),
+                        _satsumaSyncBridge.DriverPrompt, _vehiclePromptStyle);
+                }
+                if (_showWindow)
+                {
+                    _window = GUI.Window(5167501, _window, DrawWindow, "MSC Coop  |  Diagnostics");
                 }
             }
-
-            SummerLinkBrandingOverlay.Draw(summerLinkActive);
-
-            if (_satsumaSyncBridge != null && !String.IsNullOrEmpty(_satsumaSyncBridge.DriverPrompt))
+            finally
             {
-                if (_vehiclePromptStyle == null)
-                {
-                    _vehiclePromptStyle = new GUIStyle(GUI.skin.label);
-                    _vehiclePromptStyle.fontSize = 15;
-                    _vehiclePromptStyle.fontStyle = FontStyle.Bold;
-                    _vehiclePromptStyle.alignment = TextAnchor.MiddleCenter;
-                    _vehiclePromptStyle.normal.textColor = Color.white;
-                }
-                GUI.Label(new Rect(0f, Screen.height * 0.82f, Screen.width, 32f),
-                    _satsumaSyncBridge.DriverPrompt, _vehiclePromptStyle);
-            }
-            if (_showWindow)
-            {
-                _window = GUI.Window(5167501, _window, DrawWindow, "MSC Coop  |  Diagnostics");
+                if (allowOwnMenuUi) SummerLinkMenuGuiFilter.EndSummerLinkUi();
             }
         }
-
         private void OpenSteamFriends()
         {
             if (!_steamReady)

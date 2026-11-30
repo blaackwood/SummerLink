@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Reflection;
@@ -156,9 +157,9 @@ namespace MscCoop.Plugin
             if (_page == Page.SummerLinkJoin)
             {
                 GUI.Label(new Rect(rightX, topY - 18f * sx, itemW, 34f * sx),
-                    "ENTRAR EM UMA SALA", _heading);
+                    "JOIN A LOBBY", _heading);
                 GUI.Label(new Rect(rightX, topY + 24f * sx, itemW, 22f * sx),
-                    "CODIGO DA SALA", _small);
+                    "LOBBY CODE", _small);
                 GUI.SetNextControlName("SUMMERLINK_JOIN_CODE");
                 _joinCode = GUI.TextField(
                     new Rect(rightX, topY + 51f * sx, itemW, 43f * sx),
@@ -166,21 +167,21 @@ namespace MscCoop.Plugin
                 _joinCode = NormalizeLobbyCode(_joinCode);
 
                 if (GUI.Button(new Rect(rightX, topY + 105f * sx, itemW * 0.48f, 44f * sx),
-                    "ENTRAR", _menu))
+                    "JOIN", _menu))
                 {
                     if (_joinCode.Length >= 4)
                     {
                         if (joinLobby != null) joinLobby(_joinCode);
                         _page = Page.Main;
-                        _feedback = "CONECTANDO A SALA...";
+                        _feedback = "CONNECTING TO LOBBY...";
                     }
                     else
                     {
-                        _feedback = "CONFIRA O CODIGO";
+                        _feedback = "CHECK THE CODE";
                     }
                 }
                 if (GUI.Button(new Rect(rightX + itemW * 0.52f, topY + 105f * sx,
-                    itemW * 0.48f, 44f * sx), "VOLTAR", _quit))
+                    itemW * 0.48f, 44f * sx), "BACK", _quit))
                 {
                     _page = Page.Main;
                     _feedback = String.Empty;
@@ -194,12 +195,12 @@ namespace MscCoop.Plugin
                 Action[] actions;
                 if (inLobby)
                 {
-                    labels = new string[] { "JOGAR", "SAIR" };
+                    labels = new string[] { "PLAY", "QUIT" };
                     actions = new Action[] { playGame, quitGame };
                 }
                 else
                 {
-                    labels = new string[] { "JOGAR", "CRIAR SALA", "ENTRAR COM CODIGO", "SAIR" };
+                    labels = new string[] { "PLAY", "CREATE LOBBY", "JOIN WITH CODE", "QUIT" };
                     actions = new Action[] {
                         playGame, createLobby,
                         delegate { _page = Page.SummerLinkJoin; _joinCode = String.Empty; _feedback = String.Empty; },
@@ -212,7 +213,7 @@ namespace MscCoop.Plugin
                 for (int i = 0; i < labels.Length; i++)
                 {
                     Rect r = new Rect(rightX, topY + i * (itemH + gap), itemW, itemH);
-                    GUIStyle style = labels[i] == "SAIR" ? _quit : _menu;
+                    GUIStyle style = labels[i] == "QUIT" ? _quit : _menu;
                     if (GUI.Button(r, labels[i], style))
                     {
                         if (actions[i] != null) actions[i]();
@@ -224,32 +225,47 @@ namespace MscCoop.Plugin
                 {
                     float infoY = topY + labels.Length * (itemH + gap) + 4f * sx;
                     GUI.Label(new Rect(rightX, infoY, itemW, 18f * sx),
-                        "CODIGO DA SALA", _small);
+                        "LOBBY CODE", _small);
                     GUI.Label(new Rect(rightX, infoY + 17f * sx, itemW, 34f * sx),
                         lobbyCode, _codeDisplay);
                     GUI.Label(new Rect(rightX, infoY + 50f * sx, itemW, 20f * sx),
-                        connected ? "AMIGO CONECTADO" : "AGUARDANDO SEU AMIGO", _small);
+                        connected ? "FRIEND CONNECTED" : "WAITING FOR FRIEND", _small);
                 }
                 else if (!String.IsNullOrEmpty(status))
                 {
-                    string message = status;
-                    if (message.IndexOf("Aguardando o sistema", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        message.IndexOf("Carregando", StringComparison.OrdinalIgnoreCase) >= 0)
-                        message = "PREPARANDO MULTIPLAYER...";
-                    else if (message.IndexOf("Sala solicitada", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        message.IndexOf("Preparando uma sala", StringComparison.OrdinalIgnoreCase) >= 0)
-                        message = "CRIANDO SALA...";
-                    else if (message.IndexOf("Preparando a entrada", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        message.IndexOf("Solicitacao enviada", StringComparison.OrdinalIgnoreCase) >= 0)
-                        message = "CONECTANDO A SALA...";
                     GUI.Label(new Rect(rightX, topY + labels.Length * (itemH + gap) + 4f * sx,
-                        itemW, 24f * sx), message.ToUpperInvariant(), _small);
+                        itemW, 24f * sx), FormatSummerLinkStatus(status), _small);
                 }
             }
 
             GUI.EndGroup();
         }
 
+        private static string FormatSummerLinkStatus(string status)
+        {
+            if (String.IsNullOrEmpty(status)) return String.Empty;
+            if (status.IndexOf("Preparando um mundo novo", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                status.IndexOf("Preparando uma sala", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "PREPARING LOBBY...";
+            if (status.IndexOf("Aguardando o menu principal", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "WAITING FOR MAIN MENU...";
+            if (status.IndexOf("Aguardando o sistema de salas", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "CONNECTING TO LOBBY SERVICE...";
+            if (status.IndexOf("Preparando a entrada na sala", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "JOINING LOBBY...";
+            if (status.IndexOf("Sala solicitada", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "LOBBY REQUESTED. WAITING FOR STEAM...";
+            if (status.IndexOf("Solicitacao enviada", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "REQUEST SENT. WAITING FOR LOBBY...";
+            if (status.IndexOf("Mundo novo preparado", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "NEW WORLD READY. START A NEW GAME.";
+            if (status.IndexOf("Codigo de sala invalido", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "INVALID LOBBY CODE. CHECK THE CODE.";
+            if (status.IndexOf("Falha ao iniciar multiplayer", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                status.IndexOf("Nao foi possivel", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "ACTION FAILED. CHECK THE LOG.";
+            return "MULTIPLAYER WORKING...";
+        }
         private static string NormalizeLobbyCode(string value)
         {
             if (String.IsNullOrEmpty(value)) return String.Empty;
@@ -1243,14 +1259,15 @@ namespace MscCoop.Plugin
         }
     }
     /// <summary>
-    /// Filters only WreckMP main-menu controls/branding while the MSC Coop scene menu
-    /// is active. It leaves all other Unity GUI calls untouched.
+    /// Suppresses third-party IMGUI on the title screen while SummerLink owns the menu.
+    /// SummerLink wraps its own drawing in an allow-scope, so its controls remain visible.
     /// </summary>
     internal static class SummerLinkMenuGuiFilter
     {
         private static HarmonyInstance _harmony;
         private static bool _active;
         private static bool _menuButtonsActive;
+        private static bool _drawingSummerLinkUi;
         private static bool _ready;
         private static int _patchCount;
 
@@ -1261,42 +1278,53 @@ namespace MscCoop.Plugin
             if (active) EnsurePatched();
         }
 
+        public static void BeginSummerLinkUi()
+        {
+            _drawingSummerLinkUi = true;
+        }
+
+        public static void EndSummerLinkUi()
+        {
+            _drawingSummerLinkUi = false;
+        }
+
+        private static bool ShouldAllowGuiElement()
+        {
+            return !_active || !_menuButtonsActive || _drawingSummerLinkUi;
+        }
+
         private static void EnsurePatched()
         {
             if (_ready) return;
             try
             {
-                _harmony = HarmonyInstance.Create("SummerLink.MainMenuFilter.0214");
-                PatchStringOverloads(typeof(GUI), "Button", 1,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("GuiButtonPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUILayout), "Button", 0,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("LayoutButtonPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUI), "Label", 1,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("GuiLabelPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUILayout), "Label", 0,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("LayoutLabelPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUI), "Box", 1,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("GuiBoxPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUILayout), "Box", 0,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("LayoutBoxPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUI), "TextArea", 1,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("GuiTextAreaPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUILayout), "TextArea", 0,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("LayoutTextAreaPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUI), "Window", 3,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("GuiWindowPrefix", BindingFlags.Static | BindingFlags.NonPublic));
-                PatchStringOverloads(typeof(GUILayout), "Window", 3,
-                    typeof(SummerLinkMenuGuiFilter).GetMethod("LayoutWindowPrefix", BindingFlags.Static | BindingFlags.NonPublic));
+                _harmony = HarmonyInstance.Create("SummerLink.MainMenuFilter.0227");
+                MethodInfo prefix = typeof(SummerLinkMenuGuiFilter).GetMethod(
+                    "ExternalGuiElementPrefix", BindingFlags.Static | BindingFlags.NonPublic);
+
+                string[] guiMethods = new string[] {
+                    "Button", "Label", "Box", "TextArea", "TextField", "PasswordField",
+                    "Toggle", "SelectionGrid", "Toolbar", "RepeatButton", "Window",
+                    "DrawTexture", "DrawTextureWithTexCoords", "DrawPreviewTexture",
+                    "HorizontalSlider", "VerticalSlider", "HorizontalScrollbar", "VerticalScrollbar"
+                };
+                for (int i = 0; i < guiMethods.Length; i++)
+                {
+                    PatchAllOverloads(typeof(GUI), guiMethods[i], prefix);
+                    PatchAllOverloads(typeof(GUILayout), guiMethods[i], prefix);
+                }
+
                 _ready = true;
-                Debug.Log("[MSC Coop] SummerLink interface filter ready. Patched " + _patchCount + " Unity GUI overload(s).");
+                Debug.Log("[SummerLink] Main-menu UI isolation ready. Patched " +
+                    _patchCount + " Unity GUI overload(s).");
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("[MSC Coop] SummerLink interface filter could not initialize: " + ex.Message);
+                Debug.LogWarning("[SummerLink] Main-menu UI isolation initialization failed: " + ex.Message);
             }
         }
 
-        private static void PatchStringOverloads(Type owner, string name, int textIndex, MethodInfo prefix)
+        private static void PatchAllOverloads(Type owner, string name, MethodInfo prefix)
         {
             if (prefix == null) return;
             MethodInfo[] methods = owner.GetMethods(BindingFlags.Public | BindingFlags.Static);
@@ -1304,67 +1332,61 @@ namespace MscCoop.Plugin
             {
                 MethodInfo method = methods[i];
                 if (!String.Equals(method.Name, name, StringComparison.Ordinal)) continue;
-                ParameterInfo[] args = method.GetParameters();
-                if (args.Length <= textIndex || args[textIndex].ParameterType != typeof(string)) continue;
-                _harmony.Patch(method, new HarmonyMethod(prefix), null, null);
-                _patchCount++;
+                try
+                {
+                    _harmony.Patch(method, new HarmonyMethod(prefix), null, null);
+                    _patchCount++;
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning("[SummerLink] Could not filter " + owner.Name + "." +
+                        name + ": " + ex.Message);
+                }
             }
         }
 
-        private static bool GuiButtonPrefix(string __1)
+        private static bool ExternalGuiElementPrefix()
         {
-            return !_active || (!IsExternalMultiplayerBranding(__1) &&
-                (!_menuButtonsActive || !IsNativeMenuButton(__1)));
+            return ShouldAllowGuiElement();
         }
 
-        private static bool LayoutButtonPrefix(string __0)
+        public static bool IsBrandingForSceneFilter(string text)
         {
-            return !_active || (!IsExternalMultiplayerBranding(__0) &&
-                (!_menuButtonsActive || !IsNativeMenuButton(__0)));
+            return IsExternalMultiplayerBranding(text);
         }
-
-        private static bool GuiLabelPrefix(string __1)
-        {
-            return !_active || !IsExternalMultiplayerBranding(__1);
-        }
-
-        private static bool LayoutLabelPrefix(string __0)
-        {
-            return !_active || !IsExternalMultiplayerBranding(__0);
-        }
-
-        private static bool GuiBoxPrefix(string __1) { return !_active || !IsExternalMultiplayerBranding(__1); }
-        private static bool LayoutBoxPrefix(string __0) { return !_active || !IsExternalMultiplayerBranding(__0); }
-        private static bool GuiTextAreaPrefix(string __1) { return !_active || !IsExternalMultiplayerBranding(__1); }
-        private static bool LayoutTextAreaPrefix(string __0) { return !_active || !IsExternalMultiplayerBranding(__0); }
-
-        private static void GuiWindowPrefix(ref string __3)
-        {
-            if (_active && IsExternalMultiplayerBranding(__3)) __3 = String.Empty;
-        }
-
-        private static void LayoutWindowPrefix(ref string __3)
-        {
-            if (_active && IsExternalMultiplayerBranding(__3)) __3 = String.Empty;
-        }
-
-        private static bool IsNativeMenuButton(string text)
-        {
-            if (String.IsNullOrEmpty(text)) return false;
-            string value = text.Trim();
-            return String.Equals(value, "PLAY", StringComparison.OrdinalIgnoreCase) ||
-                   String.Equals(value, "NEWS", StringComparison.OrdinalIgnoreCase);
-        }
-
-        public static bool IsBrandingForSceneFilter(string text) { return IsExternalMultiplayerBranding(text); }
 
         private static bool IsExternalMultiplayerBranding(string text)
         {
             if (String.IsNullOrEmpty(text)) return false;
-            return text.IndexOf("WreckMP", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   text.IndexOf("Public Test Branch", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   text.IndexOf("Maceeiko Development", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   text.IndexOf("features may be missing or broken", StringComparison.OrdinalIgnoreCase) >= 0;
+            string value = NormalizeMenuText(text);
+            return value.IndexOf("WRECKMP", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("PUBLIC TEST BRANCH", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("MACEEIKO DEVELOPMENT", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("FEATURES MAY BE MISSING OR BROKEN", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("MSCLOADER", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("MODS FOLDER:", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("MOP:", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("CHANGELOG (V.", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("IMPORTAR ARQUIVOS DE MUSICAS", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("MUSIC FILES", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("NAO IMPORTADO", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("NOT IMPORTED", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string NormalizeMenuText(string text)
+        {
+            if (String.IsNullOrEmpty(text)) return String.Empty;
+            string decomposed;
+            try { decomposed = text.Trim().Normalize(NormalizationForm.FormD); }
+            catch { return text.Trim().ToUpperInvariant(); }
+            StringBuilder result = new StringBuilder(decomposed.Length);
+            for (int i = 0; i < decomposed.Length; i++)
+            {
+                char c = decomposed[i];
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                    result.Append(c);
+            }
+            return result.ToString().ToUpperInvariant();
         }
     }
     /// <summary>
@@ -1501,7 +1523,7 @@ namespace MscCoop.Plugin
             GUI.color = Color.white;
             GUI.Label(new Rect(x, y, width, 17f * scale), "SUMMERLINK", _titleStyle);
             GUI.Label(new Rect(x, y + 17f * scale, width, 13f * scale),
-                "BETA  |  EM DESENVOLVIMENTO", _betaStyle);
+                "BETA  |  IN DEVELOPMENT", _betaStyle);
             GUI.color = previousColor;
             GUI.matrix = previousMatrix;
         }
@@ -1529,7 +1551,7 @@ namespace MscCoop.Plugin
     /// </summary>
     internal static class OriginalMenuHider
     {
-        private static readonly string[] Labels = new string[] { "CONTINUE", "NEW GAME", "CREDITS", "QUIT", "PLAY", "NEWS" };
+        private static readonly string[] Labels = new string[] { "CONTINUE", "NEW GAME", "CREDITS", "QUIT", "PLAY", "NEWS", "CONTINUAR", "NOVO JOGO", "CREDITOS", "SAIR", "JOGAR", "NOTICIAS", "CONFIGURACOES", "OPCOES" };
         private static readonly List<Renderer> Renderers = new List<Renderer>();
         private static readonly List<bool> RendererStates = new List<bool>();
         private static readonly List<Collider> Colliders = new List<Collider>();
@@ -1556,15 +1578,30 @@ namespace MscCoop.Plugin
 
         private static bool IsOriginalLabel(string text)
         {
-            if (String.IsNullOrEmpty(text)) return false;
-            string trimmed = text.Trim();
+            string normalized = NormalizeMenuText(text);
+            if (String.IsNullOrEmpty(normalized)) return false;
             for (int i = 0; i < Labels.Length; i++)
             {
-                if (String.Equals(trimmed, Labels[i], StringComparison.OrdinalIgnoreCase)) return true;
+                if (String.Equals(normalized, Labels[i], StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
         }
 
+        private static string NormalizeMenuText(string text)
+        {
+            if (String.IsNullOrEmpty(text)) return String.Empty;
+            string decomposed;
+            try { decomposed = text.Trim().Normalize(NormalizationForm.FormD); }
+            catch { return text.Trim().ToUpperInvariant(); }
+            StringBuilder result = new StringBuilder(decomposed.Length);
+            for (int i = 0; i < decomposed.Length; i++)
+            {
+                char c = decomposed[i];
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                    result.Append(c);
+            }
+            return result.ToString().ToUpperInvariant();
+        }
         private static void Scan()
         {
             TextMesh[] meshes = UnityEngine.Object.FindObjectsOfType<TextMesh>();
