@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="assets/banner.svg" alt="SummerLink - community multiplayer for My Summer Car" width="100%">
 </p>
 
@@ -84,7 +84,7 @@ GitHub Releases are used for versioned public builds. The launcher checks the la
 
 ## 📚 Documentation
 
-More detail lives in [`Docs/`](Docs):
+More detail lives in [Docs](Docs):
 
 - [Automatic updates](Docs/Automatic-updates.md)
 - [Protocol v1](Docs/Protocol-v1.md) · [Protocol v2](Docs/Protocol-v2.md)
@@ -100,11 +100,23 @@ SummerLink is its own project and branding, but its current compatibility layer 
 
 WreckMP, MSCLoader, Unity, PlayMaker, Steamworks and *My Summer Car* remain third-party products. Their names, binaries, trademarks and licenses belong to their respective owners.
 
-No third-party game or runtime binaries are vendored in this repository, and it does not claim ownership of them. Obtain and use those components only through their legitimate distribution channels and in accordance with their licenses. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+No third-party game or runtime binaries are vendored in this repository, and it does not claim ownership of them. Obtain and use those components only through their legitimate distribution channels and in accordance with their licenses. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## 📄 License
 
-No open-source license has been granted yet. Unless a license file is added, the source is publicly viewable, but reuse, redistribution and modification are not automatically permitted. Third-party components remain subject to their own licenses.
+**SummerLink is free to download and use for personal, non-commercial purposes.**
+No payment or subscription is required.
+
+The source code and official releases are protected by copyright and are covered
+by the custom restrictive SummerLink Freeware License in LICENSE.
+You may use the official unmodified version for personal use, but you may not
+modify, redistribute, re-upload, sell, rebrand, or publish unofficial builds
+without prior written permission from the maintainers. Third-party components
+remain subject to their own licenses.
+
+This is freeware, **not open-source software** under OSI-approved licenses.
+Please do not upload altered copies or claim unofficial builds as official
+SummerLink releases.
 
 ---
 
