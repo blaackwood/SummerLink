@@ -1,4 +1,17 @@
-﻿## SummerLink 0.2.37 Beta
+﻿## SummerLink 0.2.38 Beta
+
+### EN
+- The CREATE LOBBY button now displays the selected player count.
+- Renamed the detached count row to LOBBY SIZE and show the value with PLAYERS.
+- The lobby-creation confirmation now remains visible alongside the lobby code after creation.
+
+### PT-BR
+- O botao CREATE LOBBY agora mostra a quantidade de jogadores selecionada.
+- O seletor foi identificado como LOBBY SIZE e exibe o valor acompanhado de PLAYERS.
+- A confirmacao da criacao permanece visivel junto ao codigo da sala depois que o lobby e criado.
+
+---
+## SummerLink 0.2.37 Beta
 
 ### EN
 - Added an in-game confirmation showing the selected player limit when CREATE LOBBY is pressed.

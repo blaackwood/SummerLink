@@ -31,6 +31,7 @@ namespace MscCoop.Plugin
         private GUIStyle _gridActive;
         private GUIStyle _small;
         private GUIStyle _playerLimitValue;
+        private GUIStyle _lobbyFeedbackStyle;
         private GUIStyle _heading;
         private GUIStyle _codeField;
         private GUIStyle _codeDisplay;
@@ -205,16 +206,21 @@ namespace MscCoop.Plugin
                 }
                 else
                 {
-                    labels = new string[] { "PLAY", "CREATE LOBBY", "JOIN WITH CODE", "QUIT" };
+                    labels = new string[] {
+                        "PLAY",
+                        "CREATE LOBBY (" + _lobbyPlayerLimit.ToString(CultureInfo.InvariantCulture) + ")",
+                        "JOIN WITH CODE",
+                        "QUIT"
+                    };
                     actions = new Action[] {
                         playGame,
                         delegate {
                             if (createLobby != null)
                             {
                                 int requestedPlayerLimit = _lobbyPlayerLimit;
-                                _lobbyCreateFeedback = "REQUESTING LOBBY FOR " +
-                                    requestedPlayerLimit.ToString(CultureInfo.InvariantCulture) + " PLAYERS...";
-                                _lobbyCreateFeedbackUntil = Time.realtimeSinceStartup + 6f;
+                                _lobbyCreateFeedback = "LOBBY REQUESTED: " +
+                                    requestedPlayerLimit.ToString(CultureInfo.InvariantCulture) + " PLAYERS";
+                                _lobbyCreateFeedbackUntil = Time.realtimeSinceStartup + 8f;
                                 createLobby(requestedPlayerLimit);
                             }
                         },
@@ -241,38 +247,42 @@ namespace MscCoop.Plugin
                 {
                     float rowH = 27f * sx;
                     float stepW = 29f * sx;
-                    float valueW = 44f * sx;
+                    float valueW = 108f * sx;
                     float controlsX = rightX + itemW - (stepW * 2f) - valueW - 8f * sx;
-                    GUI.Label(new Rect(rightX, infoY, itemW * 0.46f, rowH),
-                        "PLAYERS (INCL. HOST)", _small);
+                    GUI.Label(new Rect(rightX, infoY, itemW * 0.40f, rowH),
+                        "LOBBY SIZE", _small);
                     if (GUI.Button(new Rect(controlsX, infoY, stepW, rowH), "-", _gridButton))
                         _lobbyPlayerLimit = Math.Max(2, _lobbyPlayerLimit - 1);
                     GUI.Label(new Rect(controlsX + stepW + 2f * sx, infoY, valueW, rowH),
-                        _lobbyPlayerLimit.ToString(CultureInfo.InvariantCulture), _playerLimitValue);
+                        _lobbyPlayerLimit.ToString(CultureInfo.InvariantCulture) + " PLAYERS", _playerLimitValue);
                     if (GUI.Button(new Rect(controlsX + stepW + valueW + 4f * sx,
                         infoY, stepW, rowH), "+", _gridButton))
                         _lobbyPlayerLimit = Math.Min(200, _lobbyPlayerLimit + 1);
                     infoY += rowH + 3f * sx;
                 }
 
+                bool showLobbyCreateFeedback = !String.IsNullOrEmpty(_lobbyCreateFeedback) &&
+                    Time.realtimeSinceStartup < _lobbyCreateFeedbackUntil;
+                float detailsY = infoY;
+                if (showLobbyCreateFeedback)
+                {
+                    GUI.Label(new Rect(rightX, detailsY, itemW, 25f * sx),
+                        _lobbyCreateFeedback, _lobbyFeedbackStyle);
+                    detailsY += 25f * sx;
+                }
+
                 if (inLobby && !String.IsNullOrEmpty(lobbyCode))
                 {
-                    GUI.Label(new Rect(rightX, infoY, itemW, 18f * sx),
+                    GUI.Label(new Rect(rightX, detailsY, itemW, 18f * sx),
                         "LOBBY CODE", _small);
-                    GUI.Label(new Rect(rightX, infoY + 17f * sx, itemW, 34f * sx),
+                    GUI.Label(new Rect(rightX, detailsY + 17f * sx, itemW, 34f * sx),
                         lobbyCode, _codeDisplay);
-                    GUI.Label(new Rect(rightX, infoY + 50f * sx, itemW, 20f * sx),
+                    GUI.Label(new Rect(rightX, detailsY + 50f * sx, itemW, 20f * sx),
                         connected ? "FRIEND CONNECTED" : "WAITING FOR FRIEND", _small);
                 }
-                else if (!String.IsNullOrEmpty(_lobbyCreateFeedback) &&
-                    Time.realtimeSinceStartup < _lobbyCreateFeedbackUntil)
+                else if (!String.IsNullOrEmpty(status) && !showLobbyCreateFeedback)
                 {
-                    GUI.Label(new Rect(rightX, infoY, itemW, 24f * sx),
-                        _lobbyCreateFeedback, _small);
-                }
-                else if (!String.IsNullOrEmpty(status))
-                {
-                    GUI.Label(new Rect(rightX, infoY, itemW, 24f * sx),
+                    GUI.Label(new Rect(rightX, detailsY, itemW, 24f * sx),
                         FormatSummerLinkStatus(status), _small);
                 }
             }
@@ -409,6 +419,10 @@ namespace MscCoop.Plugin
             _playerLimitValue = new GUIStyle(_small);
             _playerLimitValue.alignment = TextAnchor.MiddleCenter;
             _playerLimitValue.normal.textColor = new Color(1f, 0.91f, 0.04f, 1f);
+            _lobbyFeedbackStyle = new GUIStyle(_small);
+            _lobbyFeedbackStyle.fontSize = 13;
+            _lobbyFeedbackStyle.alignment = TextAnchor.MiddleLeft;
+            _lobbyFeedbackStyle.normal.textColor = new Color(1f, 0.91f, 0.04f, 1f);
 
             _heading = MakeTextStyle(22, Color.white);
             _codeField = new GUIStyle(GUI.skin.textField);
