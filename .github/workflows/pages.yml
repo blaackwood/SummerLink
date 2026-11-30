@@ -9,8 +9,8 @@ on:
       - .github/workflows/pages.yml
   release:
     types: [published, prereleased, released, edited]
-  release_asset:
-    types: [published, deleted]
+  schedule:
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
