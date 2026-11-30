@@ -1,6 +1,6 @@
 # Publishing releases and automatic website updates
 
-The GitHub Pages workflow automatically refreshes the public website whenever a GitHub Release is published, including beta/prerelease publication.
+The GitHub Pages workflow automatically refreshes the public website whenever a GitHub Release is published, including beta/prerelease publication. It also checks every 10 minutes, so assets uploaded after a release was already published are picked up automatically.
 
 ## Required release assets
 
