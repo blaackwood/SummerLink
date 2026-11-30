@@ -10,6 +10,7 @@ if not exist "%CSC%" (
 if not exist "%OUT%" mkdir "%OUT%"
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 ^
  /out:"%OUT%\MSC-Coop-Launcher.exe" ^
+ /resource:"%ROOT%\Launcher\SummerLink-logo.png",SummerLink-logo.png ^
  /reference:System.Windows.Forms.dll ^
  /reference:System.Drawing.dll ^
  "%ROOT%\Launcher\Program.cs"
