@@ -49,7 +49,7 @@ if not exist "%BINDING%" (
 )
 
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /win32manifest:"%MANIFEST%" ^
- /out:"%OUT%\SummerLink-Setup-0.2.25.exe" ^
+ /out:"%OUT%\SummerLink-Setup-0.2.26.exe" ^
  /win32icon:"%ICON%" ^
  /reference:System.dll ^
  /reference:System.Core.dll ^
@@ -70,7 +70,7 @@ if not exist "%BINDING%" (
 if errorlevel 1 exit /b 1
 
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 ^
- /out:"%OUT%\SummerLink-Setup-Test-0.2.25.exe" ^
+ /out:"%OUT%\SummerLink-Setup-Test-0.2.26.exe" ^
  /win32icon:"%ICON%" ^
  /reference:System.dll ^
  /reference:System.Core.dll ^
@@ -93,8 +93,8 @@ if errorlevel 1 exit /b 1
 echo.
 echo SummerLink unified setup compiled: WreckMP and MSCLoader embedded.
 echo Same-PC install uses embedded WreckMP; other PCs download their own package automatically.
-echo Production: %OUT%\SummerLink-Setup-0.2.25.exe
-echo Self-test:  %OUT%\SummerLink-Setup-Test-0.2.25.exe
+echo Production: %OUT%\SummerLink-Setup-0.2.26.exe
+echo Self-test:  %OUT%\SummerLink-Setup-Test-0.2.26.exe
 endlocal
 
 

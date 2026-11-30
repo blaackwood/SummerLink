@@ -12,6 +12,7 @@ if not exist "%OUT%" mkdir "%OUT%"
  /out:"%OUT%\MSC-Coop-Launcher.exe" ^
  /win32icon:"%ROOT%\Launcher\SummerLink-icon.ico" ^
  /resource:"%ROOT%\Launcher\SummerLink-icon.ico",SummerLink-icon.ico ^
+ /resource:"%ROOT%\Launcher\SummerLink-logo.png",SummerLink-logo.png ^
  /reference:System.Windows.Forms.dll ^
  /reference:System.Drawing.dll ^
  "%ROOT%\Launcher\Program.cs"

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -12,8 +12,8 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyVersion("0.2.25.0")]
-[assembly: AssemblyFileVersion("0.2.25.0")]
+[assembly: AssemblyVersion("0.2.26.0")]
+[assembly: AssemblyFileVersion("0.2.26.0")]
 
 namespace MscCoop.Setup
 {
@@ -244,6 +244,27 @@ namespace MscCoop.Setup
                 }
             }
 
+            if (!_test)
+            {
+                try
+                {
+                    if (Installer.RequiresRemoteRuntime())
+                    {
+                        DialogResult consent = MessageBox.Show(this,
+                            "Se for necessário baixar um pacote multiplayer personalizado, este instalador enviará o identificador MachineGuid do Windows aos servidores usados pelo WreckMP (maceeiko.dev ou mcos.b-cdn.net), por HTTPS. Esse identificador será enviado diretamente a esses servidores de terceiros, não aos servidores do SummerLink.\n\nSe não autorizar, a instalação será cancelada. Deseja continuar?",
+                            "Download de componente de terceiros",
+                            MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                        if (consent != DialogResult.Yes) return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Não foi possível verificar o pacote multiplayer deste computador. Nenhum download foi iniciado.\n\n" + ex.Message,
+                        "Verificação de segurança", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
+
             _running = true;
             _install.Enabled = false;
             _browse.Enabled = false;
@@ -324,7 +345,7 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.24";
+        public const string Version = "0.2.26";
         private const string LoaderUrl = "https://github.com/piotrulos/MSCModLoader/releases/download/v1.4.2/MSCLoader.zip";
         private const string LoaderHash = "1ee948c0ccb83bf54f1fae775cc000cc78c77bbf108eb6ced52b1f43e9418ae5";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";
@@ -442,13 +463,23 @@ namespace MscCoop.Setup
 
                 string runtimeVersion = RuntimeExpectedVersion;
                 string runtimeArchive = Path.Combine(work, "WreckMP-public.zip");
-                string machineGuid = GetMachineGuid();
-                if (String.IsNullOrEmpty(machineGuid))
-                    throw new InvalidOperationException("MachineGuid indisponivel.");
-                string embeddedBinding = GetEmbeddedMachineGuidHash();
-                string localBinding = Sha256Text("MSC-Coop-WreckMP-Installer|" + machineGuid);
-                bool embeddedMatches = String.Equals(localBinding, embeddedBinding, StringComparison.OrdinalIgnoreCase);
-                Log("WRECKMP_EMBEDDED_BINDING_MATCH=" + (embeddedMatches ? "TRUE" : "FALSE"));
+                string machineGuid = null;
+                bool embeddedMatches = false;
+                if (!test)
+                {
+                    machineGuid = GetMachineGuid();
+                    Guid parsedMachineGuid;
+                    if (String.IsNullOrEmpty(machineGuid) || !Guid.TryParse(machineGuid, out parsedMachineGuid))
+                        throw new InvalidOperationException("O identificador local necessÃ¡rio para o pacote multiplayer estÃ¡ ausente ou invÃ¡lido.");
+                    string embeddedBinding = GetEmbeddedMachineGuidHash();
+                    string localBinding = Sha256Text("MSC-Coop-WreckMP-Installer|" + machineGuid);
+                    embeddedMatches = String.Equals(localBinding, embeddedBinding, StringComparison.OrdinalIgnoreCase);
+                    Log("WRECKMP_EMBEDDED_BINDING_MATCH=" + (embeddedMatches ? "TRUE" : "FALSE"));
+                }
+                else
+                {
+                    Log("SELFTEST_MACHINE_IDENTIFIER_ACCESS=FALSE");
+                }
 
                 // Sempre valida o WreckMP que esta dentro do executavel, para que
                 // a integracao nao seja perdida silenciosamente em uma compilacao.
@@ -461,10 +492,12 @@ namespace MscCoop.Setup
 
                 string runtimePackageSource = null;
                 string versionMismatch = null;
-                if (!test && embeddedMatches)
+                if (test || embeddedMatches)
                 {
-                    Report("Preparando o componente multiplayer do SummerLink...");
-                    runtimePackageSource = "embutido";
+                    Report(test
+                        ? "Self-test: usando somente o pacote integrado; nenhuma conexão externa será iniciada."
+                        : "Preparando o componente multiplayer do SummerLink...");
+                    runtimePackageSource = test ? "selftest-embedded" : "embutido";
                 }
                 else
                 {
@@ -478,6 +511,7 @@ namespace MscCoop.Setup
                             versionMismatch = online;
                         else
                         {
+                            Log("WRECKMP_MACHINE_GUID_TRANSFER_ATTEMPTED_OVER_HTTPS=TRUE");
                             DownloadRuntimePackage(machineGuid, runtimeArchive);
                             runtimePackageSource = "download";
                         }
@@ -687,6 +721,17 @@ namespace MscCoop.Setup
             if (File.Exists(oldRuntimeAssembly)) BackupAndDelete(game, oldRuntimeAssembly, backup);
         }
 
+        public static bool RequiresRemoteRuntime()
+        {
+            string machineGuid = GetMachineGuid();
+            Guid parsedMachineGuid;
+            if (String.IsNullOrEmpty(machineGuid) || !Guid.TryParse(machineGuid, out parsedMachineGuid))
+                throw new InvalidOperationException("O identificador local necessário para o pacote multiplayer está ausente ou inválido.");
+            string embeddedBinding = GetEmbeddedMachineGuidHash();
+            string localBinding = Sha256Text("MSC-Coop-WreckMP-Installer|" + machineGuid);
+            return !String.Equals(localBinding, embeddedBinding, StringComparison.OrdinalIgnoreCase);
+        }
+
         private static string GetMachineGuid()
         {
             object v = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography", "MachineGuid", null);
@@ -760,24 +805,115 @@ namespace MscCoop.Setup
 
         private static void ValidateRuntimePackage(string path)
         {
-            Dictionary<string, long> found = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            const long maxArchiveBytes = 120L * 1024L * 1024L;
+            FileInfo archiveInfo = new FileInfo(path);
+            if (!archiveInfo.Exists || archiveInfo.Length < 1024 || archiveInfo.Length > maxArchiveBytes)
+                throw new InvalidDataException("Tamanho do pacote multiplayer fora dos limites permitidos.");
+
+            Dictionary<string, long> minSizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "0Harmony.dll", 100000L },
+                { "WreckMP", 10000000L },
+                { "WreckMP.Preloader.dll", 100000L },
+                { "discord_game_sdk.dll", 500000L },
+                { "opus.dll", 100000L },
+                { "winhttp.dll", 10000L }
+            };
+            Dictionary<string, long> maxSizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "0Harmony.dll", 1024L * 1024L },
+                { "WreckMP", 40L * 1024L * 1024L },
+                { "WreckMP.Preloader.dll", 8L * 1024L * 1024L },
+                { "discord_game_sdk.dll", 10L * 1024L * 1024L },
+                { "opus.dll", 2L * 1024L * 1024L },
+                { "winhttp.dll", 1L * 1024L * 1024L }
+            };
+
+            long totalExpanded = 0;
             using (FileStream fs = File.OpenRead(path))
             using (ZipArchive zip = new ZipArchive(fs, ZipArchiveMode.Read, false))
             {
+                if (zip.Entries.Count != minSizes.Count)
+                    throw new InvalidDataException("O pacote multiplayer contém uma quantidade inesperada de arquivos.");
+
+                Dictionary<string, bool> found = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
                 for (int i = 0; i < zip.Entries.Count; i++)
                 {
-                    ZipArchiveEntry e = zip.Entries[i];
-                    if (e.FullName.Contains("/") || e.FullName.Contains("\\"))
-                        throw new InvalidDataException("Caminho nao esperado no pacote WreckMP.");
-                    if (found.ContainsKey(e.FullName)) throw new InvalidDataException("Entrada WreckMP duplicada.");
-                    found.Add(e.FullName, e.Length);
+                    ZipArchiveEntry entry = zip.Entries[i];
+                    string name = entry.FullName;
+                    if (String.IsNullOrEmpty(name) || name.Contains("/") || name.Contains("\\") ||
+                        name == "." || name == "..")
+                        throw new InvalidDataException("Caminho não permitido no pacote multiplayer.");
+                    if (found.ContainsKey(name) || !minSizes.ContainsKey(name))
+                        throw new InvalidDataException("Arquivo inesperado ou duplicado no pacote multiplayer: " + name);
+
+                    if (entry.Length < minSizes[name] || entry.Length > maxSizes[name])
+                        throw new InvalidDataException("Tamanho não permitido para o arquivo multiplayer: " + name);
+
+                    totalExpanded += entry.Length;
+                    if (totalExpanded > 60L * 1024L * 1024L)
+                        throw new InvalidDataException("O conteúdo expandido do pacote excede o limite de segurança.");
+
+                    using (Stream input = entry.Open())
+                    using (SHA256 sha = SHA256.Create())
+                    {
+                        byte[] buffer = new byte[65536];
+                        long actualLength = 0;
+                        int read;
+                        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                        {
+                            actualLength += read;
+                            if (actualLength > maxSizes[name])
+                                throw new InvalidDataException("Arquivo excedeu o tamanho permitido durante a extração: " + name);
+                            sha.TransformBlock(buffer, 0, read, buffer, 0);
+                        }
+                        sha.TransformFinalBlock(new byte[0], 0, 0);
+                        if (actualLength != entry.Length)
+                            throw new InvalidDataException("Tamanho real divergente no arquivo multiplayer: " + name);
+
+                        StringBuilder digest = new StringBuilder();
+                        for (int j = 0; j < sha.Hash.Length; j++) digest.Append(sha.Hash[j].ToString("x2"));
+                        Log("WRECKMP_ENTRY_SHA256 " + name + "=" + digest.ToString());
+                    }
+
+                    if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                        ValidatePortableExecutable(entry, name);
+
+                    found.Add(name, true);
                 }
+
+                foreach (KeyValuePair<string, long> item in minSizes)
+                    if (!found.ContainsKey(item.Key))
+                        throw new InvalidDataException("Pacote multiplayer incompleto: " + item.Key);
             }
-            string[] required = new string[] { "0Harmony.dll", "WreckMP", "WreckMP.Preloader.dll", "discord_game_sdk.dll", "opus.dll", "winhttp.dll" };
-            for (int i = 0; i < required.Length; i++)
-                if (!found.ContainsKey(required[i])) throw new InvalidDataException("WreckMP incompleto: " + required[i]);
-            if (found["WreckMP"] < 10000000 || found["WreckMP.Preloader.dll"] < 100000)
-                throw new InvalidDataException("Payload WreckMP incompleto.");
+        }
+
+        private static void ValidatePortableExecutable(ZipArchiveEntry entry, string name)
+        {
+            using (Stream input = entry.Open())
+            using (MemoryStream image = new MemoryStream())
+            {
+                input.CopyTo(image);
+                if (image.Length != entry.Length || image.Length < 68)
+                    throw new InvalidDataException("Tamanho de executável inválido: " + name);
+
+                image.Position = 0;
+                byte[] dosHeader = new byte[64];
+                int read = image.Read(dosHeader, 0, dosHeader.Length);
+                if (read != dosHeader.Length || dosHeader[0] != (byte)'M' || dosHeader[1] != (byte)'Z')
+                    throw new InvalidDataException("Arquivo não é um executável PE válido: " + name);
+
+                int peOffset = BitConverter.ToInt32(dosHeader, 0x3c);
+                if (peOffset < 64 || peOffset > image.Length - 4)
+                    throw new InvalidDataException("Cabeçalho PE inválido: " + name);
+
+                image.Position = peOffset;
+                byte[] signature = new byte[4];
+                read = image.Read(signature, 0, signature.Length);
+                if (read != signature.Length || signature[0] != (byte)'P' || signature[1] != (byte)'E' ||
+                    signature[2] != 0 || signature[3] != 0)
+                    throw new InvalidDataException("Assinatura PE inválida: " + name);
+            }
         }
 
         private static bool IsVersion(string value)
@@ -797,39 +933,83 @@ namespace MscCoop.Setup
         {
             HttpWebRequest req = Request(url);
             using (HttpWebResponse response = (HttpWebResponse)req.GetResponse())
-            using (Stream stream = response.GetResponseStream())
-            using (StreamReader reader = new StreamReader(stream, Encoding.ASCII))
-                return reader.ReadToEnd();
+            {
+                if (response.StatusCode != HttpStatusCode.OK)
+                    throw new InvalidOperationException("Servidor de versão respondeu HTTP " + (int)response.StatusCode + ".");
+                if (response.ContentLength > 1024)
+                    throw new InvalidDataException("Resposta de versão excedeu o limite de tamanho.");
+
+                using (Stream stream = response.GetResponseStream())
+                using (StreamReader reader = new StreamReader(stream, Encoding.ASCII))
+                {
+                    StringBuilder value = new StringBuilder(128);
+                    char[] buffer = new char[64];
+                    int read;
+                    while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        if (value.Length + read > 128)
+                            throw new InvalidDataException("Resposta de versão excedeu 128 caracteres.");
+                        value.Append(buffer, 0, read);
+                    }
+                    if (value.Length == 0)
+                        throw new InvalidDataException("Resposta de versão vazia.");
+                    return value.ToString();
+                }
+            }
         }
 
         private static void DownloadFile(string url, string path)
         {
             HttpWebRequest req = Request(url);
             using (HttpWebResponse response = (HttpWebResponse)req.GetResponse())
-            using (Stream input = response.GetResponseStream())
-            using (FileStream output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                byte[] buffer = new byte[131072];
-                long total = 0;
-                int read;
-                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                if (response.StatusCode != HttpStatusCode.OK)
+                    throw new InvalidOperationException("Servidor de pacotes respondeu HTTP " + (int)response.StatusCode + ". Redirecionamentos não são seguidos automaticamente.");
+                const long maxDownloadBytes = 120L * 1024L * 1024L;
+                if (response.ContentLength > maxDownloadBytes)
+                    throw new InvalidDataException("Download excede o limite de 120 MB.");
+
+                using (Stream input = response.GetResponseStream())
+                using (FileStream output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
-                    output.Write(buffer, 0, read);
-                    total += read;
-                    if (total > 120L * 1024L * 1024L) throw new InvalidDataException("Download excedeu o limite de 120 MB.");
+                    byte[] buffer = new byte[131072];
+                    long total = 0;
+                    int read;
+                    while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        total += read;
+                        if (total > maxDownloadBytes)
+                            throw new InvalidDataException("Download excedeu o limite de 120 MB.");
+                        output.Write(buffer, 0, read);
+                    }
+
+                    if (total == 0 || (response.ContentLength >= 0 && total != response.ContentLength))
+                        throw new InvalidDataException("Download vazio ou truncado; o pacote não será instalado.");
                 }
             }
         }
 
         private static HttpWebRequest Request(string url)
         {
+            Uri uri;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out uri) ||
+                !String.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+                !String.IsNullOrEmpty(uri.UserInfo) || !String.IsNullOrEmpty(uri.Fragment))
+                throw new InvalidOperationException("O endereço do download não passou pela validação HTTPS.");
+
+            bool officialHost = String.Equals(uri.Host, "maceeiko.dev", StringComparison.OrdinalIgnoreCase) && uri.Port == 2443;
+            bool fallbackHost = String.Equals(uri.Host, "mcos.b-cdn.net", StringComparison.OrdinalIgnoreCase) && uri.Port == 443;
+            if (!officialHost && !fallbackHost)
+                throw new InvalidOperationException("O download foi solicitado a um servidor não autorizado.");
+
             ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
-            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(uri);
             req.Method = "GET";
-            req.UserAgent = "MSC-Coop-Setup/" + Version;
+            req.UserAgent = "SummerLink-Setup/" + Version;
             req.Timeout = 60000;
             req.ReadWriteTimeout = 60000;
             req.KeepAlive = false;
+            req.AllowAutoRedirect = false;
             return req;
         }
 
@@ -1012,6 +1192,7 @@ namespace MscCoop.Setup
                 "MSCLoader 1.4.2: GNU GPL v3.0. License incluida em ThirdParty\\MSCLoader-License.txt. Release e codigo-fonte: https://github.com/piotrulos/MSCModLoader" + Environment.NewLine +
                 "WreckMP " + runtimeVersion + ": baixado diretamente do servidor oficial Maceeiko Development." + Environment.NewLine +
                 "Projeto WreckMP: https://maceeiko.dev/projects/view?id=wreckmp" + Environment.NewLine +
+                "Privacidade: quando um pacote personalizado e necessario, o MachineGuid do Windows e enviado por HTTPS aos servidores usados pelo WreckMP para gerar o pacote. O identificador nao e enviado aos servidores SummerLink." + Environment.NewLine +
                 "MSC Coop e um projeto independente, nao afiliado aos autores do MSCLoader ou WreckMP." + Environment.NewLine;
             File.WriteAllText(Path.Combine(dir, "ThirdPartyNotices.txt"), text, new UTF8Encoding(false));
         }
