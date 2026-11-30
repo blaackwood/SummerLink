@@ -66,18 +66,29 @@ try {
     $launcherAssembly = [Reflection.Assembly]::LoadFile($launcher)
     $launcherType = $launcherAssembly.GetType('MscCoop.Launcher.LauncherForm', $true)
     $versionField = $launcherType.GetField('Version', [Reflection.BindingFlags]'Static,NonPublic')
-    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.34') {
-        throw 'Update launcher version is not 0.2.34.'
+    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.35') {
+        throw 'Update launcher version is not 0.2.35.'
     }
+
+    $modSourcePath = Join-Path $root 'Plugin\MscCoopMod.cs'
+    if (-not (Test-Path -LiteralPath $modSourcePath -PathType Leaf)) { throw 'Multiplayer mod source is missing.' }
+    $modSource = Get-Content -LiteralPath $modSourcePath -Raw
+    if ($modSource -match 'Input\.GetKeyDown\s*\(\s*KeyCode\.F8\s*\)') {
+        throw 'The obsolete F8 diagnostics hotkey is still enabled.'
+    }
+    if ($modSource -match 'F8:\s*show/hide diagnostics') {
+        throw 'The obsolete F8 diagnostics hotkey is still advertised.'
+    }
+    Write-Output 'F8_DIAGNOSTICS_HOTKEY_DISABLED=PASS'
 
     $cleanupMethod = $launcherType.GetMethod('CleanupObsoleteApplicationIcons', [Reflection.BindingFlags]'Static,NonPublic')
     if ($null -eq $cleanupMethod) { throw 'Launcher icon cleanup method is missing.' }
     $cleanupTestRoot = Join-Path $env:TEMP ('SummerLink-IconCleanupTest-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $cleanupTestRoot -Force | Out-Null
     try {
-        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.34.ico'
-        $oldTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.33.ico'
-        $abandonedTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.32.ico.new'
+        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.35.ico'
+        $oldTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.34.ico'
+        $abandonedTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.33.ico.new'
         $unrelatedTestFile = Join-Path $cleanupTestRoot 'keep-me.txt'
         foreach ($testFile in @($currentTestIcon, $oldTestIcon, $abandonedTestIcon, $unrelatedTestFile)) {
             [System.IO.File]::WriteAllText($testFile, 'self-test')
@@ -121,7 +132,7 @@ try {
 
         [object[]]$migrationArguments = @(
             [string]$legacyShortcut, [string]$newShortcut, [string]$testLauncher,
-            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.34.ico'), [string]'SummerLink Launcher'
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.35.ico'), [string]'SummerLink Launcher'
         )
         $migrated = [bool]$migrationMethod.Invoke($null, $migrationArguments)
         if (-not $migrated) { throw 'Shortcut migration returned failure.' }
@@ -156,7 +167,7 @@ try {
 
         [object[]]$conflictArguments = @(
             [string]$conflictLegacy, [string]$conflictCurrent, [string]$testLauncher,
-            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.34.ico'), [string]'SummerLink Launcher'
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.35.ico'), [string]'SummerLink Launcher'
         )
         $conflictResult = [bool]$migrationMethod.Invoke($null, $conflictArguments)
         if ($conflictResult) { throw 'Migration overwrote an unrelated shortcut using the new name.' }
@@ -165,7 +176,7 @@ try {
         $missingCurrent = Join-Path $newShortcutFolder 'user-deleted-SummerLink.lnk'
         [object[]]$missingArguments = @(
             [string]$missingLegacy, [string]$missingCurrent, [string]$testLauncher,
-            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.34.ico'), [string]'SummerLink Launcher'
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.35.ico'), [string]'SummerLink Launcher'
         )
         $missingResult = [bool]$migrationMethod.Invoke($null, $missingArguments)
         if (-not $missingResult -or (Test-Path -LiteralPath $missingCurrent)) {

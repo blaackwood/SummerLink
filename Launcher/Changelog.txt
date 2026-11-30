@@ -1,4 +1,16 @@
-﻿## SummerLink 0.2.34 Beta
+﻿## SummerLink 0.2.35 Beta
+
+### EN
+- Disabled the legacy F8 diagnostics window hotkey. The unused diagnostics panel can no longer open during gameplay.
+- Kept the multiplayer menu toggle and all lobby/session controls unchanged.
+
+### PT-BR
+- Desativado o atalho F8 que abria a antiga janela de diagnóstico. O painel não utilizado não será mais aberto durante a partida.
+- O atalho do menu multiplayer e os controles de sala/sessão permanecem inalterados.
+
+---
+
+## SummerLink 0.2.34 Beta
 
 ### EN
 - Standardized the visible Windows app name as SummerLink.

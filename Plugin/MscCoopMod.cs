@@ -335,10 +335,6 @@ namespace MscCoop.Plugin
 
         private void OnUpdate()
         {
-            if (Input.GetKeyDown(KeyCode.F8))
-            {
-                _showWindow = !_showWindow;
-            }
             if (Input.GetMouseButtonDown(0) && _connected && !_isHost && IsGameplayScene())
             {
                 if (_usingSummerLinkRuntime && _summerLinkTransport != null)
@@ -1300,7 +1296,7 @@ namespace MscCoop.Plugin
                 }
                 if (_showWindow)
                 {
-                    _window = GUI.Window(5167501, _window, DrawWindow, "MSC Coop  |  Diagnostics");
+                    _window = GUI.Window(5167501, _window, DrawWindow, "SummerLink  |  Diagnostics");
                 }
             }
             finally
@@ -1425,7 +1421,6 @@ namespace MscCoop.Plugin
             }
 
             if (_launcherBridge != null) GUILayout.Label("Launcher skin profile: " + _launcherBridge.SelectedSkin);
-            GUILayout.Label("F8: show/hide diagnostics");
             GUILayout.Label("F7: show/hide multiplayer menu");
             GUILayout.EndVertical();
             GUI.DragWindow(new Rect(0f, 0f, 10000f, 22f));
