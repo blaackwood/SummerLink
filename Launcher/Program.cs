@@ -836,7 +836,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.17";
+        private const string Version = "0.2.18";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -975,8 +975,11 @@ namespace MscCoop.Launcher
             news.Content = delegate(Graphics g, Rectangle b)
             {
                 Theme.DrawBanner(g, new Rectangle(4, 4, b.Width - 8, 236));
-                Theme.Label(g, "SUMMERLINK | MY SUMMER CAR MULTIPLAYER", Theme.F(25, FontStyle.Bold),
-                    new Rectangle(12, 252, b.Width - 24, 44), Color.White,
+                Theme.Label(g, "SUMMERLINK", Theme.F(25, FontStyle.Bold),
+                    new Rectangle(12, 248, b.Width - 24, 30), Color.White,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                Theme.Label(g, "MY SUMMER CAR MULTIPLAYER", Theme.F(13, FontStyle.Bold),
+                    new Rectangle(12, 278, b.Width - 24, 20), Color.FromArgb(206, 216, 230),
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 Theme.Label(g, "Entre no My Summer Car com seu amigo usando uma sala compartilhada. Crie ou entre em uma partida pelo SummerLink.",
                     Theme.F(16, FontStyle.Regular), new Rectangle(32, 304, b.Width - 64, 88),
@@ -1614,6 +1617,8 @@ namespace MscCoop.Launcher
         }
     }
 }
+
+
 
 
 
