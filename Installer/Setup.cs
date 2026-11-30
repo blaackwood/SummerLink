@@ -18,9 +18,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("SummerLink")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 SummerLink contributors.")]
 [assembly: AssemblyTrademark("SummerLink")]
-[assembly: AssemblyVersion("0.2.27.0")]
-[assembly: AssemblyFileVersion("0.2.27.0")]
-[assembly: AssemblyInformationalVersion("0.2.27")]
+[assembly: AssemblyVersion("0.2.28.0")]
+[assembly: AssemblyFileVersion("0.2.28.0")]
+[assembly: AssemblyInformationalVersion("0.2.28")]
 
 namespace MscCoop.Setup
 {
@@ -352,12 +352,12 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.27";
+        public const string Version = "0.2.28";
         private const string LoaderHash = "aa160136dac36771140ac3024b29411291367980b7ddfe639d7cb789535b39ef";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";
         private const string RuntimeDownloadEndpoint = "mods/BeerMPpublicrelease/download/";
         private const string RuntimeExpectedVersion = "0.2.15";
-        private const string RuntimePackageHash = "a318bc056feaa0772fb4710608e99fb5564d4d08f71858d6d73119e52d272a6b";
+        private const string RuntimePackageHash = "a36d4b1ab736cfda67183fc6ea1099097ae725cec5e85d075b759e3d5fb4791e";
         private static string _logPath;
         private static Action<string> _report;
 
@@ -493,7 +493,7 @@ namespace MscCoop.Setup
                 string embeddedHash = Sha256(runtimeArchive);
                 if (!String.Equals(embeddedHash, RuntimePackageHash, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("A verificacao do componente multiplayer integrado falhou.");
-                ValidateRuntimePackage(runtimeArchive);
+                ValidateRuntimePackage(runtimeArchive, true);
                 Log("WRECKMP_EMBEDDED_RESOURCE=PASS");
 
                 string runtimePackageSource = null;
@@ -720,7 +720,7 @@ namespace MscCoop.Setup
                         input.CopyTo(output);
                 }
             }
-            string[] required = new string[] { "0Harmony.dll", "WreckMP", "WreckMP.Preloader.dll", "discord_game_sdk.dll", "opus.dll", "winhttp.dll" };
+            string[] required = new string[] { "0Harmony.dll", "WreckMP", "WreckMP.Preloader.dll", "discord_game_sdk.dll", "opus.dll" };
             for (int i = 0; i < required.Length; i++)
                 if (!seen.ContainsKey(required[i])) throw new InvalidDataException("Pacote WreckMP sem " + required[i]);
             string oldRuntimeAssembly = Path.Combine(managed, "WreckMP.dll");
@@ -811,6 +811,11 @@ namespace MscCoop.Setup
 
         private static void ValidateRuntimePackage(string path)
         {
+            ValidateRuntimePackage(path, false);
+        }
+
+        private static void ValidateRuntimePackage(string path, bool allowLegacyDoorstopProxyOmission)
+        {
             const long maxArchiveBytes = 120L * 1024L * 1024L;
             FileInfo archiveInfo = new FileInfo(path);
             if (!archiveInfo.Exists || archiveInfo.Length < 1024 || archiveInfo.Length > maxArchiveBytes)
@@ -834,6 +839,12 @@ namespace MscCoop.Setup
                 { "opus.dll", 2L * 1024L * 1024L },
                 { "winhttp.dll", 1L * 1024L * 1024L }
             };
+
+            if (allowLegacyDoorstopProxyOmission)
+            {
+                minSizes.Remove("winhttp.dll");
+                maxSizes.Remove("winhttp.dll");
+            }
 
             long totalExpanded = 0;
             using (FileStream fs = File.OpenRead(path))

@@ -70,7 +70,7 @@ Build\BuildLauncher.bat
 > [!NOTE]
 > The plugin build expects the game in the default Steam library path and MSCLoader 1.4.2 at `Dependencies\MSCLoader-1.4.2-Extracted\Managed`. Adjust those local paths if your installation differs.
 >
-> To build the unified setup, place the official MSCLoader 1.4.2 release archive at `Dependencies\MSCLoader-1.4.2.zip`, then run `Build\BuildUnifiedInstallerEmbedded.bat`. The build prepares and SHA-256 pins a minimal four-file MSCLoader payload; it does not embed the unused `MSCLInstaller.exe`. See [the installer security review](Docs/Installer-security-review-0.2.27.md).
+> To build the unified setup, place the official MSCLoader 1.4.2 archive at `Dependencies\MSCLoader-1.4.2.zip` and the WreckMP 0.2.15 archive at `Dependencies\WreckMP-Public-0.2.15.zip`, then run `Build\BuildUnifiedInstallerEmbedded.bat`. The build prepares and SHA-256 pins a minimal four-file MSCLoader payload (without the unused `MSCLInstaller.exe`) and a minimal five-file WreckMP runtime payload (without its legacy Doorstop 3.x `winhttp.dll`, which the installer already skips). Custom packages downloaded from the WreckMP service are still required to pass the full six-file validation. See [the installer security review](Docs/Installer-security-review-0.2.28.md).
 
 ## 📦 Releases & automatic updates
 

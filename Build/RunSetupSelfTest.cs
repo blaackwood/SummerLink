@@ -4,6 +4,8 @@ using System.IO.Compression;
 using System.Net;
 using System.Reflection;
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 
 internal static class RunSetupSelfTest
 {
@@ -32,7 +34,7 @@ internal static class RunSetupSelfTest
         });
         if (allowed.AllowAutoRedirect)
             throw new InvalidOperationException("Automatic redirects were not disabled.");
-        if (!String.Equals(allowed.UserAgent, "SummerLink-Setup/0.2.27", StringComparison.Ordinal))
+        if (!String.Equals(allowed.UserAgent, "SummerLink-Setup/0.2.28", StringComparison.Ordinal))
             throw new InvalidOperationException("Installer User-Agent version mismatch.");
 
         ExpectRejected(requestMethod, "http://maceeiko.dev:2443/mods/ver?modid=BeerMPpublicrelease");
@@ -50,7 +52,7 @@ internal static class RunSetupSelfTest
             throw new InvalidOperationException("Missing installer publisher/project metadata.");
         if (!String.Equals(info.ProductName, "SummerLink", StringComparison.Ordinal))
             throw new InvalidOperationException("Missing installer product metadata.");
-        if (!String.Equals(info.FileVersion, "0.2.27.0", StringComparison.Ordinal))
+        if (!String.Equals(info.FileVersion, "0.2.28.0", StringComparison.Ordinal))
             throw new InvalidOperationException("Installer file version mismatch.");
         Console.WriteLine("FILE_METADATA=PASS");
     }
@@ -75,11 +77,89 @@ internal static class RunSetupSelfTest
         Console.WriteLine("MINIMAL_MSCLoader_PAYLOAD=PASS");
     }
 
+    private static void TestMinimalWreckMPRuntimePayload(Assembly installer)
+    {
+        using (Stream input = installer.GetManifestResourceStream("WreckMP-Public.zip"))
+        {
+            if (input == null) throw new InvalidOperationException("Minimal WreckMP runtime resource missing.");
+            using (ZipArchive zip = new ZipArchive(input, ZipArchiveMode.Read, false))
+            {
+                string[] required = new string[] {
+                    "0Harmony.dll", "WreckMP", "WreckMP.Preloader.dll",
+                    "discord_game_sdk.dll", "opus.dll"
+                };
+                if (zip.Entries.Count != required.Length)
+                    throw new InvalidOperationException("Unexpected file count in minimal WreckMP runtime payload.");
+                for (int i = 0; i < required.Length; i++)
+                    if (zip.GetEntry(required[i]) == null)
+                        throw new InvalidOperationException("Required WreckMP runtime entry missing: " + required[i]);
+                if (zip.GetEntry("winhttp.dll") != null)
+                    throw new InvalidOperationException("Unused legacy Doorstop proxy is still embedded.");
+            }
+        }
+        Console.WriteLine("MINIMAL_WRECKMP_PAYLOAD=PASS (legacy winhttp.dll excluded)");
+    }
+
+    private static void TestRemoteRuntimePackageValidation(Type installerType, string archivePath)
+    {
+        MethodInfo validate = installerType.GetMethod("ValidateRuntimePackage",
+            BindingFlags.NonPublic | BindingFlags.Static, null,
+            new Type[] { typeof(string) }, null);
+        if (validate == null) throw new MissingMethodException("Strict remote runtime validator not found.");
+        validate.Invoke(null, new object[] { Path.GetFullPath(archivePath) });
+        Console.WriteLine("REMOTE_WRECKMP_SIX_FILE_VALIDATION=PASS");
+    }
+
+    private static string Sha256File(string path)
+    {
+        using (FileStream stream = File.OpenRead(path))
+        using (SHA256 sha = SHA256.Create())
+        {
+            byte[] hash = sha.ComputeHash(stream);
+            StringBuilder value = new StringBuilder(hash.Length * 2);
+            for (int i = 0; i < hash.Length; i++)
+                value.Append(hash[i].ToString("x2"));
+            return value.ToString();
+        }
+    }
+
+    private static void TestInstalledRuntimeFiles(string game)
+    {
+        string[] required = new string[] {
+            Path.Combine(game, "mysummercar_Data\\Managed\\0Harmony.dll"),
+            Path.Combine(game, "mysummercar_Data\\Managed\\wreckmp_debug_handler"),
+            Path.Combine(game, "mysummercar_Data\\Managed\\WreckMP.Preloader.dll"),
+            Path.Combine(game, "mysummercar_Data\\Plugins\\discord_game_sdk.dll"),
+            Path.Combine(game, "mysummercar_Data\\Plugins\\opus.dll")
+        };
+
+        for (int i = 0; i < required.Length; i++)
+            if (!File.Exists(required[i]))
+                throw new InvalidOperationException("Required WreckMP runtime file was not installed: " + required[i]);
+
+        string doorstop = Path.Combine(game, "winhttp.dll");
+        if (!File.Exists(doorstop))
+            throw new InvalidOperationException("MSCLoader Doorstop 4.x winhttp.dll was not preserved.");
+
+        string doorstopHash = Sha256File(doorstop);
+        const string expectedDoorstop4Hash = "8c6cdbc38836dee87e3368f5de1994d7c0ccebf29e4ce7aba3c0981f9375412c";
+        const string legacyDoorstop3Hash = "cf9dd372ca0ddbe01153502c49f8f756197bb260001792fe766f6c0242dc7fc0";
+        if (!String.Equals(doorstopHash, expectedDoorstop4Hash, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The installed winhttp.dll is not the pinned MSCLoader Doorstop 4.x binary.");
+        if (String.Equals(doorstopHash, legacyDoorstop3Hash, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Legacy WreckMP Doorstop 3.x proxy was installed unexpectedly.");
+
+        Console.WriteLine("FIVE_RUNTIME_FILES_INSTALLED=PASS");
+        Console.WriteLine("DOORSTOP4_PRESERVED=PASS");
+        Console.WriteLine("LEGACY_DOORSTOP3_EXCLUDED=PASS");
+    }
+
     private static int Main(string[] args)
     {
-        if (args.Length != 1 || !File.Exists(args[0]))
+        if (args == null || (args.Length != 1 && args.Length != 2) ||
+            !File.Exists(args[0]) || (args.Length == 2 && !File.Exists(args[1])))
         {
-            Console.Error.WriteLine("Usage: RunSetupSelfTest <installer-test-exe>");
+            Console.Error.WriteLine("Usage: RunSetupSelfTest <installer-test-exe> [official-wreckmp-six-file-archive]");
             return 2;
         }
 
@@ -91,14 +171,18 @@ internal static class RunSetupSelfTest
             TestFileMetadata(Path.GetFullPath(args[0]));
             Assembly installer = Assembly.LoadFrom(Path.GetFullPath(args[0]));
             TestMinimalLoaderPayload(installer);
+            TestMinimalWreckMPRuntimePayload(installer);
             Type installerType = installer.GetType("MscCoop.Setup.Installer", true);
             TestNetworkPolicy(installerType);
+            if (args.Length == 2)
+                TestRemoteRuntimePackageValidation(installerType, args[1]);
 
             MethodInfo run = installerType.GetMethod("Run", BindingFlags.Public | BindingFlags.Static);
             if (run == null) throw new MissingMethodException("Installer.Run not found.");
 
             Action<string> report = delegate(string message) { Console.WriteLine("SETUP: " + message); };
             run.Invoke(null, new object[] { sandbox, true, report });
+            TestInstalledRuntimeFiles(sandbox);
 
             string appDir = Path.Combine(sandbox, "MSC-Coop-App");
             string logPath = Path.Combine(appDir, "selftest.log");
