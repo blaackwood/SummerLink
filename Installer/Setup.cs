@@ -12,8 +12,8 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyVersion("0.2.23.0")]
-[assembly: AssemblyFileVersion("0.2.23.0")]
+[assembly: AssemblyVersion("0.2.24.0")]
+[assembly: AssemblyFileVersion("0.2.24.0")]
 
 namespace MscCoop.Setup
 {
@@ -46,98 +46,151 @@ namespace MscCoop.Setup
         public SetupForm(bool test)
         {
             _test = test;
-            Text = "MSC Coop Setup";
+            Text = "SummerLink Setup";
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
-            ClientSize = new Size(660, 430);
-            BackColor = Color.FromArgb(20, 23, 29);
-            ForeColor = Color.FromArgb(238, 241, 245);
+            ClientSize = new Size(860, 560);
+            BackColor = Color.FromArgb(16, 23, 32);
+            ForeColor = Color.FromArgb(239, 243, 248);
             Font = new Font("Segoe UI", 9f);
 
+            Panel brand = new Panel();
+            brand.Location = new Point(0, 0);
+            brand.Size = new Size(276, 560);
+            brand.BackColor = Color.FromArgb(10, 16, 23);
+            Controls.Add(brand);
+
+            PictureBox logo = new PictureBox();
+            logo.Location = new Point(24, 76);
+            logo.Size = new Size(228, 228);
+            logo.SizeMode = PictureBoxSizeMode.Zoom;
+            try
+            {
+                using (Stream stream = typeof(SetupForm).Assembly.GetManifestResourceStream("SummerLink-logo.png"))
+                    if (stream != null) using (Image image = Image.FromStream(stream)) logo.Image = new Bitmap(image);
+            }
+            catch { }
+            brand.Controls.Add(logo);
+
+            Label brandName = new Label();
+            brandName.Text = "SUMMERLINK";
+            brandName.Font = new Font("Segoe UI", 19f, FontStyle.Bold);
+            brandName.ForeColor = Color.White;
+            brandName.TextAlign = ContentAlignment.MiddleCenter;
+            brandName.Location = new Point(18, 326);
+            brandName.Size = new Size(240, 38);
+            brand.Controls.Add(brandName);
+
+            Label brandSub = new Label();
+            brandSub.Text = "MY SUMMER CAR MULTIPLAYER";
+            brandSub.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            brandSub.ForeColor = Color.FromArgb(255, 211, 54);
+            brandSub.TextAlign = ContentAlignment.MiddleCenter;
+            brandSub.Location = new Point(18, 366);
+            brandSub.Size = new Size(240, 24);
+            brand.Controls.Add(brandSub);
+
+            Label free = new Label();
+            free.Text = "FREE  •  INDEPENDENT PROJECT";
+            free.Font = new Font("Segoe UI", 8f, FontStyle.Bold);
+            free.ForeColor = Color.FromArgb(155, 172, 190);
+            free.TextAlign = ContentAlignment.MiddleCenter;
+            free.Location = new Point(18, 416);
+            free.Size = new Size(240, 24);
+            brand.Controls.Add(free);
+
+            Label beta = new Label();
+            beta.Text = "BETA VERSION";
+            beta.Font = new Font("Segoe UI", 8f, FontStyle.Bold);
+            beta.ForeColor = Color.FromArgb(255, 176, 74);
+            beta.TextAlign = ContentAlignment.MiddleCenter;
+            beta.Location = new Point(18, 444);
+            beta.Size = new Size(240, 24);
+            brand.Controls.Add(beta);
             Label title = new Label();
-            title.Text = "MSC COOP";
-            title.Font = new Font("Segoe UI", 23f, FontStyle.Bold);
-            title.ForeColor = Color.FromArgb(242, 194, 58);
-            title.Location = new Point(26, 18);
-            title.Size = new Size(600, 40);
+            title.Text = "SUMMERLINK";
+            title.Font = new Font("Segoe UI", 25f, FontStyle.Bold);
+            title.ForeColor = Color.FromArgb(255, 211, 54);
+            title.Location = new Point(316, 28);
+            title.Size = new Size(500, 42);
             Controls.Add(title);
 
             Label subtitle = new Label();
             subtitle.Text = test ? "Teste do instalador unificado (sem modificar o jogo)." :
                 "Instalacao do SummerLink para My Summer Car.";
-            subtitle.Location = new Point(28, 62);
-            subtitle.Size = new Size(600, 24);
+            subtitle.Location = new Point(318, 76);
+            subtitle.Size = new Size(500, 28);
             subtitle.ForeColor = Color.FromArgb(166, 176, 188);
             Controls.Add(subtitle);
 
             Label pathLabel = new Label();
-            pathLabel.Text = "Pasta do My Summer Car";
-            pathLabel.Location = new Point(28, 103);
-            pathLabel.Size = new Size(300, 20);
+            pathLabel.Text = "MY SUMMER CAR INSTALLATION FOLDER";
+            pathLabel.Location = new Point(318, 132);
+            pathLabel.Size = new Size(500, 22);
             Controls.Add(pathLabel);
 
             _path = new TextBox();
-            _path.Location = new Point(28, 128);
-            _path.Size = new Size(485, 26);
-            _path.BackColor = Color.FromArgb(34, 39, 48);
+            _path.Location = new Point(318, 160);
+            _path.Size = new Size(400, 34);
+            _path.BackColor = Color.FromArgb(29, 39, 51);
             _path.ForeColor = Color.White;
             _path.BorderStyle = BorderStyle.FixedSingle;
             _path.Text = Installer.FindGameDirectory() ?? String.Empty;
             Controls.Add(_path);
 
             _browse = new Button();
-            _browse.Text = "Localizar...";
-            _browse.Location = new Point(522, 126);
-            _browse.Size = new Size(108, 29);
+            _browse.Text = "BROWSE";
+            _browse.Location = new Point(730, 159);
+            _browse.Size = new Size(100, 36);
             _browse.FlatStyle = FlatStyle.Flat;
-            _browse.BackColor = Color.FromArgb(49, 58, 70);
+            _browse.BackColor = Color.FromArgb(44, 60, 77);
             _browse.ForeColor = Color.White;
             _browse.Click += BrowseClick;
             Controls.Add(_browse);
 
             _status = new Label();
             _status.Text = test ? "Preparando teste..." : "Pronto para instalar.";
-            _status.Location = new Point(28, 170);
-            _status.Size = new Size(600, 22);
-            _status.ForeColor = Color.FromArgb(242, 194, 58);
+            _status.Location = new Point(318, 214);
+            _status.Size = new Size(510, 26);
+            _status.ForeColor = Color.FromArgb(255, 211, 54);
             Controls.Add(_status);
 
             _progress = new ProgressBar();
-            _progress.Location = new Point(28, 197);
-            _progress.Size = new Size(602, 16);
+            _progress.Location = new Point(318, 246);
+            _progress.Size = new Size(512, 18);
             _progress.Style = ProgressBarStyle.Marquee;
             _progress.MarqueeAnimationSpeed = 0;
             Controls.Add(_progress);
 
             _log = new RichTextBox();
-            _log.Location = new Point(28, 228);
-            _log.Size = new Size(602, 132);
+            _log.Location = new Point(318, 280);
+            _log.Size = new Size(512, 174);
             _log.ReadOnly = true;
             _log.BorderStyle = BorderStyle.FixedSingle;
-            _log.BackColor = Color.FromArgb(13, 16, 21);
-            _log.ForeColor = Color.FromArgb(190, 200, 210);
+            _log.BackColor = Color.FromArgb(11, 17, 24);
+            _log.ForeColor = Color.FromArgb(187, 201, 216);
             _log.Font = new Font("Consolas", 8.5f);
             Controls.Add(_log);
 
             _install = new Button();
-            _install.Text = test ? "Executar teste" : "Instalar MSC Coop";
-            _install.Location = new Point(366, 378);
-            _install.Size = new Size(164, 35);
+            _install.Text = test ? "RUN TEST" : "INSTALL SUMMERLINK";
+            _install.Location = new Point(548, 482);
+            _install.Size = new Size(174, 42);
             _install.FlatStyle = FlatStyle.Flat;
-            _install.BackColor = Color.FromArgb(64, 139, 50);
+            _install.BackColor = Color.FromArgb(181, 112, 32);
             _install.ForeColor = Color.White;
-            _install.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            _install.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             _install.Click += InstallClick;
             Controls.Add(_install);
 
             _close = new Button();
-            _close.Text = test ? "Fechar" : "Cancelar";
-            _close.Location = new Point(538, 378);
-            _close.Size = new Size(92, 35);
+            _close.Text = "CLOSE";
+            _close.Location = new Point(734, 482);
+            _close.Size = new Size(96, 42);
             _close.FlatStyle = FlatStyle.Flat;
-            _close.BackColor = Color.FromArgb(54, 61, 72);
+            _close.BackColor = Color.FromArgb(44, 60, 77);
             _close.ForeColor = Color.White;
             _close.Click += delegate { if (!_running) Close(); };
             Controls.Add(_close);
@@ -265,7 +318,7 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.23";
+        public const string Version = "0.2.24";
         private const string LoaderUrl = "https://github.com/piotrulos/MSCModLoader/releases/download/v1.4.2/MSCLoader.zip";
         private const string LoaderHash = "1ee948c0ccb83bf54f1fae775cc000cc78c77bbf108eb6ced52b1f43e9418ae5";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";

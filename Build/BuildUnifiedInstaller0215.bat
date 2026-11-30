@@ -44,7 +44,7 @@ if not exist "%BINDING%" (
 )
 
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /win32manifest:"%MANIFEST%" ^
- /out:"%OUT%\SummerLink-Setup-0.2.23.exe" ^
+ /out:"%OUT%\SummerLink-Setup-0.2.24.exe" ^
  /reference:System.dll ^
  /reference:System.Core.dll ^
  /reference:System.Windows.Forms.dll ^
@@ -55,6 +55,7 @@ if not exist "%BINDING%" (
  /resource:"%PROTOCOL%",MscCoop.Protocol.dll ^
  /resource:"%LAUNCHER%",MSC-Coop-Launcher.exe ^
  /resource:"%UPDATER%",SummerLinkUpdater.exe ^
+ /resource:"%ROOT%\Launcher\SummerLink-logo.png",SummerLink-logo.png ^
  /resource:"%LOADERZIP%",MSCLoader.zip ^
  /resource:"%WRECKZIP%",WreckMP-Public.zip ^
  /resource:"%BINDING%",WreckMP-MachineBinding.sha256 ^
@@ -62,7 +63,7 @@ if not exist "%BINDING%" (
 if errorlevel 1 exit /b 1
 
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 ^
- /out:"%OUT%\SummerLink-Setup-Test-0.2.23.exe" ^
+ /out:"%OUT%\SummerLink-Setup-Test-0.2.24.exe" ^
  /reference:System.dll ^
  /reference:System.Core.dll ^
  /reference:System.Windows.Forms.dll ^
@@ -73,6 +74,7 @@ if errorlevel 1 exit /b 1
  /resource:"%PROTOCOL%",MscCoop.Protocol.dll ^
  /resource:"%LAUNCHER%",MSC-Coop-Launcher.exe ^
  /resource:"%UPDATER%",SummerLinkUpdater.exe ^
+ /resource:"%ROOT%\Launcher\SummerLink-logo.png",SummerLink-logo.png ^
  /resource:"%LOADERZIP%",MSCLoader.zip ^
  /resource:"%WRECKZIP%",WreckMP-Public.zip ^
  /resource:"%BINDING%",WreckMP-MachineBinding.sha256 ^
@@ -82,8 +84,8 @@ if errorlevel 1 exit /b 1
 echo.
 echo SummerLink unified setup compiled: WreckMP and MSCLoader embedded.
 echo Same-PC install uses embedded WreckMP; other PCs download their own package automatically.
-echo Production: %OUT%\SummerLink-Setup-0.2.23.exe
-echo Self-test:  %OUT%\SummerLink-Setup-Test-0.2.23.exe
+echo Production: %OUT%\SummerLink-Setup-0.2.24.exe
+echo Self-test:  %OUT%\SummerLink-Setup-Test-0.2.24.exe
 endlocal
 
 

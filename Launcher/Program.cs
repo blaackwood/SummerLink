@@ -58,8 +58,10 @@ namespace MscCoop.Launcher
             {
                 string dir = FindDir();
                 if (dir != null)
+                {
                     Hero = Load(Path.Combine(dir, "library_hero.jpg"));
-                Logo = LoadOfficialLogo();
+                    Logo = Load(Path.Combine(dir, "logo.png"));
+                }
             }
             catch { }
         }
@@ -83,22 +85,6 @@ namespace MscCoop.Launcher
             return null;
         }
 
-        private static Bitmap LoadOfficialLogo()
-        {
-            try
-            {
-                using (Stream stream = typeof(Assets).Assembly.GetManifestResourceStream("SummerLink-logo.png"))
-                {
-                    if (stream != null)
-                    {
-                        using (Image image = Image.FromStream(stream))
-                            return new Bitmap(image);
-                    }
-                }
-            }
-            catch { }
-            return null;
-        }
         private static Bitmap Load(string path)
         {
             try
@@ -115,12 +101,12 @@ namespace MscCoop.Launcher
     }
     internal static class Theme
     {
-        public static readonly Color Card = Color.FromArgb(19, 25, 34);
-        public static readonly Color CardBorder = Color.FromArgb(43, 55, 69);
-        public static readonly Color Blue = Color.FromArgb(183, 112, 31); public static readonly Color Gold = Color.FromArgb(255, 211, 54); public static readonly Color Play = Color.FromArgb(70, 150, 48); public static readonly Color PlayHot = Color.FromArgb(98, 184, 62);
-        public static readonly Color BlueHot = Color.FromArgb(219, 145, 49);
-        public static readonly Color Orange = Color.FromArgb(204, 127, 33);
-        public static readonly Color OrangeHot = Color.FromArgb(239, 165, 55);
+        public static readonly Color Card = Color.FromArgb(24, 27, 33);
+        public static readonly Color CardBorder = Color.FromArgb(6, 8, 11);
+        public static readonly Color Blue = Color.FromArgb(150, 90, 24); public static readonly Color Gold = Color.FromArgb(242, 194, 58); public static readonly Color Play = Color.FromArgb(70, 150, 48); public static readonly Color PlayHot = Color.FromArgb(98, 184, 62);
+        public static readonly Color BlueHot = Color.FromArgb(198, 122, 34);
+        public static readonly Color Orange = Color.FromArgb(214, 132, 20);
+        public static readonly Color OrangeHot = Color.FromArgb(243, 160, 44);
         public static readonly Color Danger = Color.FromArgb(206, 68, 38);
         public static readonly Color DangerHot = Color.FromArgb(240, 94, 58);
         public static readonly Color Text = Color.FromArgb(240, 243, 247);
@@ -353,7 +339,7 @@ namespace MscCoop.Launcher
             base.OnResize(eventargs);
             if (Width > 0 && Height > 0)
             {
-                using (GraphicsPath p = Theme.Round(new Rectangle(0, 0, Width, Height), 14))
+                using (GraphicsPath p = Theme.Round(new Rectangle(0, 0, Width, Height), 9))
                 {
                     Region = new Region(p);
                 }
@@ -385,8 +371,8 @@ namespace MscCoop.Launcher
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
 
-            using (GraphicsPath path = Theme.Round(new Rectangle(0, 0, Width - 1, Height - 1), 14))
-            using (Pen pen = new Pen(Theme.CardBorder, 1.2f))
+            using (GraphicsPath path = Theme.Round(new Rectangle(0, 0, Width - 1, Height - 1), 9))
+            using (Pen pen = new Pen(Theme.CardBorder, 5f))
             {
                 g.DrawPath(pen, path);
             }
@@ -866,7 +852,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.23";
+        private const string Version = "0.2.24";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -914,7 +900,7 @@ namespace MscCoop.Launcher
 
         public LauncherForm()
         {
-            Text = "SummerLink Launcher";
+            Text = "MSC Coop Launcher";
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.None;
             ClientSize = new Size(W, H);
@@ -989,16 +975,16 @@ namespace MscCoop.Launcher
         private void BuildInterface()
         {
             string[] names = new string[] { T("JOGO", "GAME"), T("NOVIDADES", "NEWS"), "MODS" };
-            int x = 132;
+            int x = 214;
             for (int i = 0; i < names.Length; i++)
             {
                 TabButton tab = new TabButton(names[i]);
-                tab.Location = new Point(x, 36);
+                tab.Location = new Point(x, 44);
                 int index = i;
                 tab.Click += delegate { SwitchTab(index); };
                 Controls.Add(tab);
                 _tabs[i] = tab;
-                x += tab.Width + 30;
+                x += tab.Width + 40;
             }
 
              _languageButton = new FlatButton(_english ? "PT-BR" : "EN", Theme.Blue, Theme.BlueHot, 12);
@@ -1025,48 +1011,46 @@ namespace MscCoop.Launcher
         {
             CardPanel news = new CardPanel();
             news.Location = new Point(32, 122);
-            news.Size = new Size(360, 458);
+            news.Size = new Size(440, 458);
             news.FooterHeight = 0;
+            news.FooterText = "MSC Coop";
             news.Content = delegate(Graphics g, Rectangle b)
             {
-                if (Assets.Logo != null)
-                {
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(Assets.Logo, new Rectangle(42, 20, b.Width - 84, b.Width - 84));
-                }
-                Theme.Label(g, "SUMMERLINK", Theme.F(27, FontStyle.Bold),
-                    new Rectangle(16, 326, b.Width - 32, 34), Color.White,
+                Theme.DrawBanner(g, new Rectangle(4, 4, b.Width - 8, 236));
+                Theme.Label(g, "SUMMERLINK", Theme.F(25, FontStyle.Bold),
+                    new Rectangle(12, 248, b.Width - 24, 30), Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                Theme.Label(g, "MY SUMMER CAR MULTIPLAYER", Theme.F(12, FontStyle.Bold),
-                    new Rectangle(16, 360, b.Width - 32, 22), Theme.Gold,
+                Theme.Label(g, "MY SUMMER CAR MULTIPLAYER", Theme.F(13, FontStyle.Bold),
+                    new Rectangle(12, 278, b.Width - 24, 20), Color.FromArgb(206, 216, 230),
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                Theme.Label(g, T("Jogue com seus amigos em um mundo compartilhado.", "Play together with your friends in a shared world."),
-                    Theme.F(14, FontStyle.Regular), new Rectangle(30, 392, b.Width - 60, 42),
-                    Color.FromArgb(220, 228, 238), TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
-                Theme.Label(g, T("PROJETO INDEPENDENTE  •  BETA", "INDEPENDENT PROJECT  •  BETA"),
-                    Theme.F(11, FontStyle.Bold), new Rectangle(20, 430, b.Width - 40, 18),
-                    Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            };            Controls.Add(news);
+                Theme.Label(g, T("Entre no My Summer Car com seu amigo usando uma sala compartilhada. Crie ou entre em uma partida pelo SummerLink.", "Play My Summer Car with a friend through a shared lobby. Create a lobby or join an existing session with SummerLink."),
+                    Theme.F(16, FontStyle.Regular), new Rectangle(32, 304, b.Width - 64, 88),
+                    Color.FromArgb(230, 234, 240), TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+                Theme.Label(g, T("Use sempre o SummerLink Launcher para iniciar o jogo, criar uma sala ou entrar na partida.", "Always use the SummerLink Launcher to start the game, create a lobby, or join a session."),
+                    Theme.F(14, FontStyle.Regular), new Rectangle(32, 404, b.Width - 64, 48),
+                    Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+            };
+            Controls.Add(news);
             _pages[0].Add(news);
 
             CardPanel launch = new CardPanel();
-            launch.Location = new Point(412, 122);
-            launch.Size = new Size(596, 390);
+            launch.Location = new Point(492, 122);
+            launch.Size = new Size(516, 390);
             launch.FooterHeight = 0;
             launch.FooterText = "Multiplayer";
             launch.Content = delegate(Graphics g, Rectangle b)
             {
                 Theme.Label(g, T("MY SUMMER CAR", "MY SUMMER CAR"), Theme.F(32, FontStyle.Bold),
-                    new Rectangle(0, 16, b.Width, 42), Color.White,
+                    new Rectangle(0, 20, b.Width, 46), Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 Theme.Label(g, _statusText, Theme.F(14, FontStyle.Bold),
-                    new Rectangle(26, 60, b.Width - 52, 24), Theme.Gold,
+                    new Rectangle(26, 68, b.Width - 52, 28), Theme.Gold,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
                 Theme.Label(g, T("Abra o jogo, crie uma sala para voce e um amigo ou entre com o codigo da sala.", "Open the game, create a lobby for you and a friend, or join with a lobby code."),
-                    Theme.F(14, FontStyle.Regular), new Rectangle(34, 88, b.Width - 68, 34),
+                    Theme.F(14, FontStyle.Regular), new Rectangle(34, 103, b.Width - 68, 42),
                     Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
                 if (_createChoicePanel == null || !_createChoicePanel.Visible) Theme.Label(g, T("CODIGO DA SALA", "LOBBY CODE"), Theme.F(12, FontStyle.Bold),
-                    new Rectangle(30, 260, 250, 22), Theme.Muted,
+                    new Rectangle(30, 274, 250, 22), Theme.Muted,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             };
             Controls.Add(launch);
@@ -1074,17 +1058,17 @@ namespace MscCoop.Launcher
             _lobbyCard = launch;
 
             FlatButton play = new FlatButton(T("ABRIR JOGO", "PLAY GAME"), Theme.Blue, Theme.BlueHot, 19);
-            play.SetBounds(30, 132, 536, 48);
+            play.SetBounds(30, 153, 456, 46);
             play.Click += delegate { LaunchGame(); RefreshStatus(); };
             launch.Controls.Add(play);
 
              _createButton = new FlatButton(T("CRIAR SALA", "CREATE LOBBY"), Theme.Play, Theme.PlayHot, 18);
-            _createButton.SetBounds(30, 194, 200, 44);
+            _createButton.SetBounds(30, 211, 210, 46);
             _createButton.Click += delegate { ShowCreateChoicePanel(!_createChoicePanel.Visible); };
             launch.Controls.Add(_createButton);
 
             _lobbyCodeInput = new TextBox();
-            _lobbyCodeInput.SetBounds(242, 194, 220, 44);
+            _lobbyCodeInput.SetBounds(252, 211, 150, 46);
             _lobbyCodeInput.MaxLength = 16;
             _lobbyCodeInput.TextAlign = HorizontalAlignment.Center;
             _lobbyCodeInput.BorderStyle = BorderStyle.FixedSingle;
@@ -1094,7 +1078,7 @@ namespace MscCoop.Launcher
             launch.Controls.Add(_lobbyCodeInput);
 
             _joinButton = new FlatButton(T("ENTRAR", "JOIN"), Theme.Orange, Theme.OrangeHot, 16);
-            _joinButton.SetBounds(474, 194, 92, 44);
+            _joinButton.SetBounds(414, 211, 72, 46);
             _joinButton.Click += delegate { JoinSummerLinkLobby(); };
             launch.Controls.Add(_joinButton);
 
@@ -1114,8 +1098,8 @@ namespace MscCoop.Launcher
             launch.Controls.Add(_copyButton);
 
             _createChoicePanel = new CardPanel();
-            _createChoicePanel.Location = new Point(18, 248);
-            _createChoicePanel.Size = new Size(560, 130);
+            _createChoicePanel.Location = new Point(18, 260);
+            _createChoicePanel.Size = new Size(480, 130);
             _createChoicePanel.FooterHeight = 0;
             _createChoicePanel.Content = delegate(Graphics g, Rectangle b)
             {
@@ -1128,28 +1112,28 @@ namespace MscCoop.Launcher
             };
             _createChoicePanel.Visible = false;
             _newWorldButton = new FlatButton(T("NOVO MUNDO", "NEW WORLD"), Theme.Danger, Theme.DangerHot, 13);
-            _newWorldButton.SetBounds(14, 82, 258, 32);
+            _newWorldButton.SetBounds(14, 82, 218, 32);
             _newWorldButton.Click += delegate { _confirmFreshWorld = true; UpdateCreateChoicePanel(); };
             _createChoicePanel.Controls.Add(_newWorldButton);
             _continueWorldButton = new FlatButton(T("CONTINUAR MUNDO ATUAL", "CONTINUE CURRENT WORLD"), Theme.Play, Theme.PlayHot, 12);
-            _continueWorldButton.SetBounds(286, 82, 258, 32);
+            _continueWorldButton.SetBounds(244, 82, 218, 32);
             _continueWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch("CREATE_SUMMERLINK_LOBBY"); };
             _createChoicePanel.Controls.Add(_continueWorldButton);
             _confirmNewWorldButton = new FlatButton(T("CONFIRMAR E CRIAR", "CONFIRM & CREATE"), Theme.Danger, Theme.DangerHot, 13);
-            _confirmNewWorldButton.SetBounds(14, 82, 258, 32);
+            _confirmNewWorldButton.SetBounds(14, 82, 218, 32);
             _confirmNewWorldButton.Visible = false;
             _confirmNewWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch("CREATE_SUMMERLINK_LOBBY_NEW"); };
             _createChoicePanel.Controls.Add(_confirmNewWorldButton);
             _backCreateButton = new FlatButton(T("VOLTAR", "BACK"), Theme.Blue, Theme.BlueHot, 13);
-            _backCreateButton.SetBounds(286, 82, 258, 32);
+            _backCreateButton.SetBounds(244, 82, 218, 32);
             _backCreateButton.Visible = false;
             _backCreateButton.Click += delegate { _confirmFreshWorld = false; UpdateCreateChoicePanel(); };
             _createChoicePanel.Controls.Add(_backCreateButton);
             launch.Controls.Add(_createChoicePanel);
 
             CardPanel status = new CardPanel();
-            status.Location = new Point(412, 518);
-            status.Size = new Size(596, 68);
+            status.Location = new Point(492, 518);
+            status.Size = new Size(516, 68);
             status.Content = delegate(Graphics g, Rectangle b)
             {
                 string[] caps = new string[] { "Steam", T("Jogo", "Game"), T("Sala", "Lobby"), "Multiplayer" };
@@ -1381,11 +1365,11 @@ namespace MscCoop.Launcher
 
         private void LayoutTabs()
         {
-            int x = 132;
+            int x = 214;
             for (int i = 0; i < _tabs.Length; i++)
             {
                 if (_tabs[i] == null) continue;
-                _tabs[i].Location = new Point(x, 36);
+                _tabs[i].Location = new Point(x, 44);
                 x += _tabs[i].Width + 40;
             }
         }
@@ -1462,11 +1446,11 @@ namespace MscCoop.Launcher
             }
 
             // header
-            using (SolidBrush b = new SolidBrush(Color.FromArgb(236, 10, 16, 24)))
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(214, 8, 10, 15)))
             {
                 g.FillRectangle(b, 0, 0, W, HeaderH);
             }
-            Rectangle accent = new Rectangle(0, HeaderH - 2, W, 2);
+            Rectangle accent = new Rectangle(0, HeaderH - 3, W, 3);
             using (LinearGradientBrush ab = new LinearGradientBrush(accent, Theme.Gold, Theme.Orange, 0f))
             {
                 g.FillRectangle(ab, accent);
@@ -1476,7 +1460,7 @@ namespace MscCoop.Launcher
             if (Assets.Logo != null)
             {
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.DrawImage(Assets.Logo, new Rectangle(22, 8, 82, 82));
+                g.DrawImage(Assets.Logo, new Rectangle(16, 4, 172, 97));
             }
             else
             {            Rectangle lg = new Rectangle(28, 16, 76, 76);
