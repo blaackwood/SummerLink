@@ -1,0 +1,180 @@
+using System;
+using System.IO;
+using System.Text;
+
+namespace MscCoop.Plugin
+{
+    /// <summary>
+    /// Small, local-only IPC bridge between the Windows launcher and the in-game mod.
+    /// Steam itself stays inside My Summer Car; the launcher only queues requests.
+    /// </summary>
+    public sealed class LauncherBridge
+    {
+        private readonly string _root;
+        private readonly string _inbox;
+        private readonly string _statusPath;
+        private readonly string _profilePath;
+        private float _pollTimer;
+
+        public string SelectedSkin { get; private set; }
+
+        public LauncherBridge()
+            : this(null)
+        {
+        }
+
+        public LauncherBridge(string rootOverride)
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            _root = String.IsNullOrEmpty(rootOverride)
+                ? Path.Combine(local, "MSC-Coop")
+                : Path.GetFullPath(rootOverride);
+            _inbox = Path.Combine(_root, "Inbox");
+            _statusPath = Path.Combine(_root, "status.ini");
+            _profilePath = Path.Combine(_root, "profile.ini");
+            Directory.CreateDirectory(_inbox);
+            SelectedSkin = ReadSelectedSkin();
+        }
+
+        public void Poll(float deltaTime, Action<string> handler)
+        {
+            if (handler == null) return;
+            _pollTimer += deltaTime;
+            if (_pollTimer < 0.20f) return;
+            _pollTimer = 0f;
+
+            string[] commands;
+            try
+            {
+                commands = Directory.GetFiles(_inbox, "*.cmd");
+                Array.Sort(commands, StringComparer.OrdinalIgnoreCase);
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning("[MSC Coop] Launcher inbox: " + ex.Message);
+                return;
+            }
+
+            int processed = 0;
+            for (int i = 0; i < commands.Length && processed < 8; i++)
+            {
+                string file = commands[i];
+                try
+                {
+                    FileInfo info = new FileInfo(file);
+                    if (info.Length > 256)
+                    {
+                        File.Delete(file);
+                        continue;
+                    }
+
+                    string command = File.ReadAllText(file, Encoding.UTF8).Trim();
+                    File.Delete(file);
+                    if (command.Length == 0) continue;
+
+                    handler(command);
+                    processed++;
+                }
+                catch (Exception ex)
+                {
+                    UnityEngine.Debug.LogWarning("[MSC Coop] Launcher command failed: " + ex.Message);
+                    try { if (File.Exists(file)) File.Delete(file); } catch { }
+                }
+            }
+
+            string skin = ReadSelectedSkin();
+            if (!String.Equals(skin, SelectedSkin, StringComparison.Ordinal))
+            {
+                SelectedSkin = skin;
+                UnityEngine.Debug.Log("[MSC Coop] Launcher profile changed. Selected skin: " + skin);
+            }
+        }
+
+        public void PublishStatus(string status, string account, string lobbyId,
+            string role, string peer, bool connected, string lastError)
+        {
+            try
+            {
+                Directory.CreateDirectory(_root);
+                string temp = _statusPath + ".tmp";
+                StringBuilder builder = new StringBuilder();
+                builder.AppendLine("version=0.2.16-dev");
+                builder.AppendLine("status=" + Clean(status));
+                builder.AppendLine("account=" + Clean(account));
+                builder.AppendLine("lobby_id=" + Clean(lobbyId));
+                builder.AppendLine("role=" + Clean(role));
+                builder.AppendLine("peer=" + Clean(peer));
+                builder.AppendLine("connected=" + (connected ? "1" : "0"));
+                builder.AppendLine("skin=" + Clean(SelectedSkin));
+                builder.AppendLine("last_error=" + Clean(lastError));
+                File.WriteAllText(temp, builder.ToString(), new UTF8Encoding(false));
+
+                if (File.Exists(_statusPath)) File.Delete(_statusPath);
+                File.Move(temp, _statusPath);
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning("[MSC Coop] Could not publish launcher status: " + ex.Message);
+            }
+        }
+
+        public bool SetSelectedSkin(string value)
+        {
+            string skin = String.IsNullOrEmpty(value) ? String.Empty : value.Trim().ToLowerInvariant();
+            if (skin != "classic" && skin != "mechanic" && skin != "rally" &&
+                skin != "casual" && skin != "dark")
+            {
+                return false;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(_root);
+                string temp = _profilePath + ".tmp";
+                File.WriteAllText(temp, "skin=" + skin + Environment.NewLine,
+                    new UTF8Encoding(false));
+                if (File.Exists(_profilePath)) File.Delete(_profilePath);
+                File.Move(temp, _profilePath);
+                SelectedSkin = skin;
+                UnityEngine.Debug.Log("[MSC Coop] Player skin profile set to " + skin + ".");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning("[MSC Coop] Could not save selected skin: " + ex.Message);
+                return false;
+            }
+        }
+        private string ReadSelectedSkin()
+        {
+            try
+            {
+                if (!File.Exists(_profilePath)) return "classic";
+                string[] lines = File.ReadAllLines(_profilePath);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i].Trim();
+                    if (!line.StartsWith("skin=", StringComparison.OrdinalIgnoreCase)) continue;
+                    string value = line.Substring(5).Trim().ToLowerInvariant();
+                    if (value == "classic" || value == "mechanic" ||
+                        value == "rally" || value == "casual" || value == "dark")
+                    {
+                        return value;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning("[MSC Coop] Could not read launcher profile: " + ex.Message);
+            }
+            return "classic";
+        }
+
+        private static string Clean(string value)
+        {
+            if (String.IsNullOrEmpty(value)) return String.Empty;
+            return value.Replace("\r", " ").Replace("\n", " ").Replace("=", ":");
+        }
+    }
+}
+

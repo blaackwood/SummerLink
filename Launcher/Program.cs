@@ -1,0 +1,1538 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Forms;
+
+namespace MscCoop.Launcher
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static void Main(string[] args)
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            LauncherForm form = new LauncherForm();
+            if (args.Length > 1 && args[0] == "--snapshot") { form.Snapshot(args[1]); return; }
+            Application.Run(form);
+        }
+    }
+
+    internal static class Native
+    {
+        [DllImport("user32.dll")]
+        public static extern bool ReleaseCapture();
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
+    }
+
+    internal static class Assets
+    {
+        public static Bitmap Hero;
+        public static Bitmap Logo;
+
+        static Assets()
+        {
+            try
+            {
+                string dir = FindDir();
+                if (dir != null)
+                {
+                    Hero = Load(Path.Combine(dir, "library_hero.jpg"));
+                    Logo = Load(Path.Combine(dir, "logo.png"));
+                }
+            }
+            catch { }
+        }
+
+        private static string FindDir()
+        {
+            List<string> roots = new List<string>();
+            try
+            {
+                object v = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null);
+                if (v != null) roots.Add(v.ToString().Replace('/', '\\'));
+            }
+            catch { }
+            roots.Add(@"C:\Program Files (x86)\Steam");
+            roots.Add(@"C:\Program Files\Steam");
+            for (int i = 0; i < roots.Count; i++)
+            {
+                string p = Path.Combine(roots[i], Path.Combine("appcache", Path.Combine("librarycache", "516750")));
+                if (Directory.Exists(p)) return p;
+            }
+            return null;
+        }
+
+        private static Bitmap Load(string path)
+        {
+            try
+            {
+                if (!File.Exists(path)) return null;
+                using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (Image img = Image.FromStream(fs))
+                {
+                    return new Bitmap(img);
+                }
+            }
+            catch { return null; }
+        }
+    }
+    internal static class Theme
+    {
+        public static readonly Color Card = Color.FromArgb(24, 27, 33);
+        public static readonly Color CardBorder = Color.FromArgb(6, 8, 11);
+        public static readonly Color Blue = Color.FromArgb(150, 90, 24); public static readonly Color Gold = Color.FromArgb(242, 194, 58); public static readonly Color Play = Color.FromArgb(70, 150, 48); public static readonly Color PlayHot = Color.FromArgb(98, 184, 62);
+        public static readonly Color BlueHot = Color.FromArgb(198, 122, 34);
+        public static readonly Color Orange = Color.FromArgb(214, 132, 20);
+        public static readonly Color OrangeHot = Color.FromArgb(243, 160, 44);
+        public static readonly Color Danger = Color.FromArgb(206, 68, 38);
+        public static readonly Color DangerHot = Color.FromArgb(240, 94, 58);
+        public static readonly Color Text = Color.FromArgb(240, 243, 247);
+        public static readonly Color Muted = Color.FromArgb(150, 160, 172);
+        public static readonly Color Good = Color.FromArgb(74, 222, 110);
+        public static readonly Color Bad = Color.FromArgb(235, 87, 87);
+
+        private static readonly Dictionary<string, Font> FontCache = new Dictionary<string, Font>();
+
+        private static string _family; private static string FamilyName() { if (_family == null) { _family = "Segoe UI"; try { using (System.Drawing.Text.InstalledFontCollection c = new System.Drawing.Text.InstalledFontCollection()) { for (int i = 0; i < c.Families.Length; i++) { if (c.Families[i].Name == "Bahnschrift") { _family = "Bahnschrift"; break; } } } } catch { } } return _family; } public static Font F(float pixels, FontStyle style)
+        {
+            string key = pixels.ToString() + "|" + ((int)style).ToString();
+            Font font;
+            if (!FontCache.TryGetValue(key, out font))
+            {
+                font = new Font(FamilyName(), pixels, style, GraphicsUnit.Pixel);
+                FontCache[key] = font;
+            }
+            return font;
+        }
+
+        public static Color Lerp(Color a, Color b, float t)
+        {
+            if (t < 0f) t = 0f;
+            if (t > 1f) t = 1f;
+            return Color.FromArgb(
+                (int)(a.A + (b.A - a.A) * t),
+                (int)(a.R + (b.R - a.R) * t),
+                (int)(a.G + (b.G - a.G) * t),
+                (int)(a.B + (b.B - a.B) * t));
+        }
+
+        public static GraphicsPath Round(Rectangle r, int radius)
+        {
+            GraphicsPath path = new GraphicsPath();
+            int d = radius * 2;
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        public static void Label(Graphics g, string text, Font font, Rectangle r, Color color, TextFormatFlags flags)
+        {
+            TextRenderer.DrawText(g, text, font, r, color, flags | TextFormatFlags.NoPadding);
+        }
+
+        public static void DrawAvatar(Graphics g, Rectangle r, Color cap)
+        {
+            GraphicsState state = g.Save();
+            g.SetClip(r);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            using (LinearGradientBrush bg = new LinearGradientBrush(r, Color.FromArgb(70, 100, 138), Color.FromArgb(26, 33, 48), 90f))
+            {
+                g.FillRectangle(bg, r);
+            }
+
+            float w = r.Width;
+            float h = r.Height;
+            Color shirt = Lerp(cap, Color.Black, 0.35f);
+            using (SolidBrush b = new SolidBrush(shirt))
+            {
+                g.FillEllipse(b, r.X + w * 0.10f, r.Y + h * 0.68f, w * 0.80f, h * 0.70f);
+            }
+
+            RectangleF head = new RectangleF(r.X + w * 0.31f, r.Y + h * 0.25f, w * 0.38f, h * 0.42f);
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(222, 172, 136)))
+            {
+                g.FillEllipse(b, head);
+            }
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(60, 40, 30)))
+            {
+                g.FillPie(b, head.X + head.Width * 0.08f, head.Y + head.Height * 0.52f, head.Width * 0.84f, head.Height * 0.62f, 0, 180);
+            }
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(222, 172, 136)))
+            {
+                g.FillEllipse(b, head.X + head.Width * 0.14f, head.Y + head.Height * 0.46f, head.Width * 0.72f, head.Height * 0.40f);
+            }
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(30, 24, 22)))
+            {
+                float eye = Math.Max(2f, w * 0.028f);
+                g.FillEllipse(b, head.X + head.Width * 0.30f, head.Y + head.Height * 0.52f, eye, eye);
+                g.FillEllipse(b, head.X + head.Width * 0.62f, head.Y + head.Height * 0.52f, eye, eye);
+            }
+            using (SolidBrush b = new SolidBrush(cap))
+            {
+                g.FillPie(b, head.X - head.Width * 0.06f, head.Y - head.Height * 0.10f, head.Width * 1.12f, head.Height * 0.95f, 180, 180);
+                g.FillRectangle(b, head.X - head.Width * 0.04f, head.Y + head.Height * 0.30f, head.Width * 1.08f, Math.Max(3f, head.Height * 0.09f));
+            }
+            g.Restore(state);
+        }
+
+                public static void DrawCover(Graphics g, Bitmap img, Rectangle dest, float centerFrac)
+        {
+            float scale = Math.Max(dest.Width / (float)img.Width, dest.Height / (float)img.Height);
+            float sw = dest.Width / scale;
+            float sh = dest.Height / scale;
+            float sx = img.Width * centerFrac - sw / 2f;
+            if (sx < 0) sx = 0;
+            if (sx + sw > img.Width) sx = img.Width - sw;
+            float sy = (img.Height - sh) / 2f;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(img, dest, sx, sy, sw, sh, GraphicsUnit.Pixel);
+        }
+
+        public static void DrawPhotoBanner(Graphics g, Rectangle r)
+        {
+            GraphicsState state = g.Save();
+            g.SetClip(r);
+            DrawCover(g, Assets.Hero, r, 0.60f);
+            Rectangle fade = new Rectangle(r.X, r.Bottom - 40, r.Width, 40);
+            using (LinearGradientBrush f = new LinearGradientBrush(fade, Color.FromArgb(0, Card), Card, 90f))
+            {
+                g.FillRectangle(f, fade);
+            }
+            g.Restore(state);
+        }
+
+        public static void DrawBanner(Graphics g, Rectangle r)
+        {
+            if (Assets.Hero != null) { DrawPhotoBanner(g, r); return; }
+            GraphicsState state = g.Save();
+            g.SetClip(r);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            using (LinearGradientBrush sky = new LinearGradientBrush(r, Color.FromArgb(28, 52, 96), Color.FromArgb(246, 160, 88), 90f))
+            {
+                g.FillRectangle(sky, r);
+            }
+            using (SolidBrush sun = new SolidBrush(Color.FromArgb(255, 222, 156)))
+            {
+                g.FillEllipse(sun, r.X + (int)(r.Width * 0.68f), r.Y + (int)(r.Height * 0.30f), 70, 70);
+            }
+
+            Point[] far = new Point[] {
+                new Point(r.X, r.Bottom - 60), new Point(r.X + (int)(r.Width * 0.18f), r.Bottom - 96),
+                new Point(r.X + (int)(r.Width * 0.38f), r.Bottom - 66), new Point(r.X + (int)(r.Width * 0.60f), r.Bottom - 104),
+                new Point(r.X + (int)(r.Width * 0.82f), r.Bottom - 70), new Point(r.Right, r.Bottom - 90),
+                new Point(r.Right, r.Bottom), new Point(r.X, r.Bottom) };
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(70, 56, 98)))
+            {
+                g.FillPolygon(b, far);
+            }
+            Point[] near = new Point[] {
+                new Point(r.X, r.Bottom - 38), new Point(r.X + (int)(r.Width * 0.25f), r.Bottom - 62),
+                new Point(r.X + (int)(r.Width * 0.55f), r.Bottom - 40), new Point(r.X + (int)(r.Width * 0.85f), r.Bottom - 66),
+                new Point(r.Right, r.Bottom - 46), new Point(r.Right, r.Bottom), new Point(r.X, r.Bottom) };
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(34, 32, 58)))
+            {
+                g.FillPolygon(b, near);
+            }
+
+            Rectangle road = new Rectangle(r.X, r.Bottom - 34, r.Width, 34);
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(24, 25, 31)))
+            {
+                g.FillRectangle(b, road);
+            }
+            using (Pen dash = new Pen(Color.FromArgb(150, 220, 220, 220), 3))
+            {
+                dash.DashPattern = new float[] { 5f, 4f };
+                g.DrawLine(dash, r.X, road.Y + 17, r.Right, road.Y + 17);
+            }
+
+            int cx = r.X + (int)(r.Width * 0.30f);
+            int cy = r.Bottom - 46;
+            using (GraphicsPath body = new GraphicsPath())
+            {
+                body.AddPolygon(new Point[] {
+                    new Point(cx, cy + 20), new Point(cx + 6, cy + 4), new Point(cx + 44, cy), new Point(cx + 62, cy - 18),
+                    new Point(cx + 112, cy - 18), new Point(cx + 134, cy + 2), new Point(cx + 158, cy + 8), new Point(cx + 162, cy + 20),
+                    new Point(cx + 156, cy + 30), new Point(cx + 6, cy + 30) });
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(160, 78, 36)))
+                {
+                    g.FillPath(b, body);
+                }
+            }
+            using (GraphicsPath win = new GraphicsPath())
+            {
+                win.AddPolygon(new Point[] {
+                    new Point(cx + 68, cy - 13), new Point(cx + 108, cy - 13), new Point(cx + 124, cy + 2), new Point(cx + 56, cy + 2) });
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(28, 34, 46)))
+                {
+                    g.FillPath(b, win);
+                }
+            }
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(10, 10, 12)))
+            {
+                g.FillEllipse(b, cx + 18, cy + 18, 28, 28);
+                g.FillEllipse(b, cx + 112, cy + 18, 28, 28);
+            }
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(150, 156, 166)))
+            {
+                g.FillEllipse(b, cx + 26, cy + 26, 12, 12);
+                g.FillEllipse(b, cx + 120, cy + 26, 12, 12);
+            }
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(150, 255, 240, 190)))
+            {
+                g.FillEllipse(b, cx + 150, cy + 6, 12, 8);
+            }
+
+            Rectangle fade = new Rectangle(r.X, r.Bottom - 26, r.Width, 26);
+            using (LinearGradientBrush f = new LinearGradientBrush(fade, Color.FromArgb(0, Card), Card, 90f))
+            {
+                g.FillRectangle(f, fade);
+            }
+            g.Restore(state);
+        }
+    }
+
+    internal sealed class CardPanel : Panel
+    {
+        public delegate void PaintHandler(Graphics g, Rectangle bounds);
+
+        public PaintHandler Content;
+        public string FooterText = "";
+        public int FooterHeight = 0;
+
+        public CardPanel()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Card;
+        }
+
+        protected override void OnResize(EventArgs eventargs)
+        {
+            base.OnResize(eventargs);
+            if (Width > 0 && Height > 0)
+            {
+                using (GraphicsPath p = Theme.Round(new Rectangle(0, 0, Width, Height), 9))
+                {
+                    Region = new Region(p);
+                }
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Theme.Card);
+
+            Rectangle top = new Rectangle(0, 0, Width, 140);
+            using (LinearGradientBrush sheen = new LinearGradientBrush(top, Color.FromArgb(0, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+            {
+                g.FillRectangle(sheen, top);
+            }
+
+            if (Content != null) Content(g, new Rectangle(0, 0, Width, Height - FooterHeight));
+
+            if (FooterHeight > 0)
+            {
+                Rectangle foot = new Rectangle(0, Height - FooterHeight, Width, FooterHeight);
+                using (LinearGradientBrush fb = new LinearGradientBrush(foot, Theme.BlueHot, Theme.Blue, 90f))
+                {
+                    g.FillRectangle(fb, foot);
+                }
+                Theme.Label(g, FooterText, Theme.F(20, FontStyle.Bold), foot, Color.White,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+
+            using (GraphicsPath path = Theme.Round(new Rectangle(0, 0, Width - 1, Height - 1), 9))
+            using (Pen pen = new Pen(Theme.CardBorder, 5f))
+            {
+                g.DrawPath(pen, path);
+            }
+        }
+    }
+
+    internal sealed class FlatButton : Control
+    {
+        private readonly Color _base;
+        private readonly Color _hot;
+        private readonly Timer _timer;
+        private float _hover;
+        private float _target;
+        private bool _down;
+
+        public FlatButton(string text, Color baseColor, Color hotColor, float fontPixels)
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Text = text;
+            _base = baseColor;
+            _hot = hotColor;
+            Font = Theme.F(fontPixels, FontStyle.Bold);
+            Cursor = Cursors.Hand;
+            _timer = new Timer();
+            _timer.Interval = 16;
+            _timer.Tick += delegate
+            {
+                _hover += (_target - _hover) * 0.30f;
+                if (Math.Abs(_target - _hover) < 0.02f)
+                {
+                    _hover = _target;
+                    _timer.Stop();
+                }
+                Invalidate();
+            };
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _timer != null) _timer.Dispose();
+            base.Dispose(disposing);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _target = 1f; _timer.Start(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _target = 0f; _down = false; _timer.Start(); }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left) { _down = true; Invalidate(); } }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); _down = false; Invalidate(); }
+        protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); Invalidate(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Card);
+
+            Color fill = Enabled ? Theme.Lerp(_base, _hot, _hover) : Color.FromArgb(46, 51, 59);
+            if (_down && Enabled) fill = Theme.Lerp(fill, Color.Black, 0.22f);
+
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 2);
+            if (r.Width < 4 || r.Height < 4) return;
+
+            using (GraphicsPath shadow = Theme.Round(new Rectangle(0, 1, Width - 1, Height - 2), 6))
+            using (SolidBrush sb = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
+            {
+                g.FillPath(sb, shadow);
+            }
+            using (GraphicsPath path = Theme.Round(r, 6))
+            using (LinearGradientBrush lb = new LinearGradientBrush(r, Theme.Lerp(fill, Color.White, 0.12f), fill, 90f))
+            {
+                g.FillPath(lb, path);
+            }
+
+            Color textColor = Enabled ? Color.White : Color.FromArgb(120, 128, 140);
+            Theme.Label(g, Text, Font, r, textColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+    }
+
+    internal sealed class TabButton : Control
+    {
+        private readonly Timer _timer;
+        private float _hover;
+        private float _target;
+        private bool _active;
+
+        public TabButton(string text)
+        {
+            SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Color.Transparent;
+            Text = text;
+            Font = Theme.F(30, FontStyle.Bold);
+            Cursor = Cursors.Hand;
+            Size sz = TextRenderer.MeasureText(text, Font, new Size(1000, 100), TextFormatFlags.NoPadding);
+            Size = new Size(sz.Width + 6, 52);
+            _timer = new Timer();
+            _timer.Interval = 16;
+            _timer.Tick += delegate
+            {
+                _hover += (_target - _hover) * 0.30f;
+                if (Math.Abs(_target - _hover) < 0.02f)
+                {
+                    _hover = _target;
+                    _timer.Stop();
+                }
+                Invalidate();
+            };
+        }
+
+        public bool Active
+        {
+            get { return _active; }
+            set { _active = value; Invalidate(); }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _timer != null) _timer.Dispose();
+            base.Dispose(disposing);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _target = 1f; _timer.Start(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _target = 0f; _timer.Start(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Color c = _active ? Color.White : Theme.Lerp(Color.FromArgb(142, 148, 158), Color.White, _hover * 0.85f);
+            Theme.Label(g, Text, Font, new Rectangle(0, 0, Width, Height - 8), c,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            if (_active)
+            {
+                using (SolidBrush b = new SolidBrush(Theme.Gold))
+                {
+                    g.FillRectangle(b, 0, Height - 6, Width, 4);
+                }
+            }
+            else if (_hover > 0.02f)
+            {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb((int)(120 * _hover), 255, 255, 255)))
+                {
+                    g.FillRectangle(b, 0, Height - 6, (int)(Width * _hover), 3);
+                }
+            }
+        }
+    }
+
+    internal sealed class CaptionButton : Control
+    {
+        private readonly bool _close;
+        private bool _hover;
+
+        public CaptionButton(bool close)
+        {
+            SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Color.Transparent;
+            _close = close;
+            Size = new Size(44, 30);
+            Cursor = Cursors.Hand;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _hover = true; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hover = false; Invalidate(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (_hover)
+            {
+                using (SolidBrush b = new SolidBrush(_close ? Color.FromArgb(220, 196, 43, 28) : Color.FromArgb(50, 255, 255, 255)))
+                {
+                    g.FillRectangle(b, ClientRectangle);
+                }
+            }
+            using (Pen p = new Pen(_hover ? Color.White : Color.FromArgb(190, 196, 206), 1.6f))
+            {
+                int cx = Width / 2;
+                int cy = Height / 2;
+                if (_close)
+                {
+                    g.DrawLine(p, cx - 5, cy - 5, cx + 5, cy + 5);
+                    g.DrawLine(p, cx - 5, cy + 5, cx + 5, cy - 5);
+                }
+                else
+                {
+                    g.DrawLine(p, cx - 6, cy + 3, cx + 6, cy + 3);
+                }
+            }
+        }
+    }
+
+
+    internal sealed class SummerLinkRuntimeBootstrap
+    {
+        private const string MissingConfigMarker = "doorstop_config_msccoop.missing";
+        private const string RuntimePreloaderPath = @"mysummercar_Data\Managed\WreckMP.Preloader.dll";
+
+        public string GameDirectory { get; private set; }
+
+        public SummerLinkRuntimeBootstrap()
+        {
+            GameDirectory = FindGameDirectory();
+        }
+
+        public static string FindGameDirectory()
+        {
+            List<string> steamRoots = new List<string>();
+            try
+            {
+                object value = Microsoft.Win32.Registry.GetValue(
+                    @"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null);
+                if (value != null) steamRoots.Add(value.ToString().Replace('/', '\\'));
+            }
+            catch { }
+            try
+            {
+                object value = Microsoft.Win32.Registry.GetValue(
+                    @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null);
+                if (value != null) steamRoots.Add(value.ToString());
+            }
+            catch { }
+            steamRoots.Add(@"C:\Program Files (x86)\Steam");
+            steamRoots.Add(@"C:\Program Files\Steam");
+
+            List<string> libraries = new List<string>();
+            for (int i = 0; i < steamRoots.Count; i++)
+            {
+                string root = steamRoots[i];
+                if (String.IsNullOrEmpty(root)) continue;
+                libraries.Add(root);
+                try
+                {
+                    string vdf = Path.Combine(root, Path.Combine("steamapps", "libraryfolders.vdf"));
+                    if (!File.Exists(vdf)) continue;
+                    string[] lines = File.ReadAllLines(vdf);
+                    for (int lineIndex = 0; lineIndex < lines.Length; lineIndex++)
+                    {
+                        string line = lines[lineIndex];
+                        int pathToken = line.IndexOf("\"path\"", StringComparison.OrdinalIgnoreCase);
+                        if (pathToken < 0) continue;
+                        int firstQuote = line.IndexOf('"', pathToken + 6);
+                        if (firstQuote < 0) continue;
+                        int secondQuote = line.IndexOf('"', firstQuote + 1);
+                        if (secondQuote <= firstQuote) continue;
+                        string library = line.Substring(firstQuote + 1, secondQuote - firstQuote - 1)
+                            .Replace("\\\\", "\\");
+                        if (!String.IsNullOrEmpty(library)) libraries.Add(library);
+                    }
+                }
+                catch { }
+            }
+
+            for (int i = 0; i < libraries.Count; i++)
+            {
+                string candidate = Path.Combine(libraries[i],
+                    Path.Combine("steamapps", Path.Combine("common", "My Summer Car")));
+                if (File.Exists(Path.Combine(candidate, "mysummercar.exe")))
+                    return Path.GetFullPath(candidate);
+            }
+            return null;
+        }
+
+        public string ValidateInstall()
+        {
+            if (String.IsNullOrEmpty(GameDirectory))
+                return "My Summer Car nao foi encontrado nas bibliotecas da Steam.";
+
+            string[] required = new string[] {
+                "mysummercar.exe",
+                "winhttp.dll",
+                Path.Combine("mysummercar_Data", Path.Combine("Managed", "MSCLoader.Preloader.dll")),
+                Path.Combine("mysummercar_Data", Path.Combine("Managed", "WreckMP.Preloader.dll")),
+                Path.Combine("mysummercar_Data", Path.Combine("Managed", "wreckmp_debug_handler")),
+
+                Path.Combine("Mods", "MscCoop.dll"),
+                Path.Combine("Mods", Path.Combine("References", "MscCoop.Protocol.dll"))
+            };
+
+            for (int i = 0; i < required.Length; i++)
+            {
+                string full = Path.Combine(GameDirectory, required[i]);
+                if (!File.Exists(full))
+                    return "Arquivo ausente: " + required[i] +
+                        ". Execute o MSC-Coop-Setup para preparar todas as dependencias.";
+            }
+            return null;
+        }
+
+        public void Prepare()
+        {
+            string issue = ValidateInstall();
+            if (issue != null) throw new InvalidOperationException(issue);
+
+            string configPath = Path.Combine(GameDirectory, "doorstop_config.ini");
+            string backupPath = Path.Combine(GameDirectory, "doorstop_config_mpb.bak");
+            string missingMarkerPath = Path.Combine(GameDirectory, MissingConfigMarker);
+            if (File.Exists(backupPath) || File.Exists(missingMarkerPath))
+                throw new InvalidOperationException(
+                    "Foi encontrado um backup temporario de Doorstop. Feche My Summer Car e reinicie o MSC Coop Launcher para recuperar a configuracao.");
+
+            try
+            {
+                if (File.Exists(configPath))
+                {
+                    // Keep an exact backup. The temporary file only changes the active
+                    // Doorstop target; WreckMP.Preloader loads MSCLoader itself.
+                    File.Copy(configPath, backupPath, true);
+                    string[] originalLines = File.ReadAllLines(configPath);
+                    List<string> updatedLines = new List<string>();
+                    bool inGeneral = false;
+                    bool generalFound = false;
+                    bool targetWritten = false;
+                    string targetLine = "target_assembly = " + RuntimePreloaderPath;
+
+                    for (int i = 0; i < originalLines.Length; i++)
+                    {
+                        string line = originalLines[i];
+                        string trimmed = line.Trim();
+
+                        if (trimmed.StartsWith("[", StringComparison.Ordinal) &&
+                            trimmed.EndsWith("]", StringComparison.Ordinal))
+                        {
+                            if (inGeneral && !targetWritten)
+                            {
+                                updatedLines.Add(targetLine);
+                                targetWritten = true;
+                            }
+
+                            string sectionName = trimmed.Substring(1, trimmed.Length - 2).Trim();
+                            inGeneral = String.Equals(sectionName, "General", StringComparison.OrdinalIgnoreCase);
+                            if (inGeneral) generalFound = true;
+                            updatedLines.Add(line);
+                            continue;
+                        }
+
+                        if (inGeneral &&
+                            (trimmed.StartsWith("target_assembly", StringComparison.OrdinalIgnoreCase) ||
+                             trimmed.StartsWith("targetAssembly", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            if (!targetWritten)
+                            {
+                                updatedLines.Add(targetLine);
+                                targetWritten = true;
+                            }
+                            continue;
+                        }
+
+                        updatedLines.Add(line);
+                    }
+
+                    if (inGeneral && !targetWritten)
+                    {
+                        updatedLines.Add(targetLine);
+                        targetWritten = true;
+                    }
+
+                    if (!generalFound)
+                        throw new InvalidOperationException(
+                            "A configuracao Doorstop nao contem uma secao [General] reconhecida.");
+
+                    File.WriteAllLines(configPath, updatedLines.ToArray(), new UTF8Encoding(false));
+                }
+                else
+                {
+                    File.WriteAllText(configPath,
+                        "[General]" + Environment.NewLine +
+                        "enabled = true" + Environment.NewLine +
+                        "target_assembly = " + RuntimePreloaderPath + Environment.NewLine +
+                        "redirect_output_log = true" + Environment.NewLine +
+                        "ignore_disable_switch = true" + Environment.NewLine,
+                        new UTF8Encoding(false));
+                    File.WriteAllText(missingMarkerPath,
+                        "MSC Coop temporarily created the Doorstop configuration.",
+                        new UTF8Encoding(false));
+                }
+            }
+            catch
+            {
+                RestoreDoorstop();
+                throw;
+            }
+        }
+        public void RestoreDoorstop()
+        {
+            if (String.IsNullOrEmpty(GameDirectory)) return;
+            string configPath = Path.Combine(GameDirectory, "doorstop_config.ini");
+            string backupPath = Path.Combine(GameDirectory, "doorstop_config_mpb.bak");
+            string missingMarkerPath = Path.Combine(GameDirectory, MissingConfigMarker);
+            try
+            {
+                if (File.Exists(backupPath))
+                {
+                    if (File.Exists(configPath)) File.Delete(configPath);
+                    File.Copy(backupPath, configPath, true);
+                    File.Delete(backupPath);
+                }
+                else if (File.Exists(missingMarkerPath))
+                {
+                    if (File.Exists(configPath)) File.Delete(configPath);
+                    File.Delete(missingMarkerPath);
+                }
+            }
+            catch { }
+        }
+
+        public static void RestoreSaveBackups()
+        {
+            try
+            {
+                string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                string saveDirectory = Path.GetFullPath(Path.Combine(roaming,
+                    Path.Combine("..", Path.Combine("LocalLow", Path.Combine("Amistech", "My summer car")))));
+                if (!Directory.Exists(saveDirectory)) return;
+
+                RestoreOneSave(saveDirectory, "defaultES2file");
+                RestoreOneSave(saveDirectory, "items");
+            }
+            catch { }
+        }
+
+        private static void RestoreOneSave(string saveDirectory, string baseName)
+        {
+            string backup = Path.Combine(saveDirectory, baseName + ".bak");
+            string target = Path.Combine(saveDirectory, baseName + ".txt");
+            if (!File.Exists(backup)) return;
+            File.Copy(backup, target, true);
+            File.Delete(backup);
+        }
+
+        public void RecoverInterruptedLaunch()
+        {
+            if (IsGameRunning()) return;
+            if (String.IsNullOrEmpty(GameDirectory))
+                GameDirectory = FindGameDirectory();
+
+            if (!String.IsNullOrEmpty(GameDirectory))
+            {
+                string backup = Path.Combine(GameDirectory, "doorstop_config_mpb.bak");
+                string missingMarker = Path.Combine(GameDirectory, MissingConfigMarker);
+                bool interrupted = File.Exists(backup) || File.Exists(missingMarker);
+                if (interrupted)
+                {
+                    RestoreDoorstop();
+                    RestoreSaveBackups();
+                }
+            }
+        }
+
+        private static bool IsGameRunning()
+        {
+            Process[] processes = null;
+            try
+            {
+                processes = Process.GetProcessesByName("mysummercar");
+                return processes != null && processes.Length > 0;
+            }
+            catch { return false; }
+            finally
+            {
+                if (processes != null)
+                    for (int i = 0; i < processes.Length; i++) processes[i].Dispose();
+            }
+        }
+    }
+    internal sealed class LauncherForm : Form
+    {
+        private const int W = 1040;
+        private const int H = 620;
+        private const int HeaderH = 108;
+        private const string Version = "0.2.16-dev";
+
+        private readonly string _root;
+        private readonly string _inbox;
+        private readonly string _statusPath;
+        private readonly Timer _refreshTimer;
+        private readonly Timer _fadeTimer;
+        private readonly TabButton[] _tabs = new TabButton[2];
+        private readonly List<Control>[] _pages = new List<Control>[] { new List<Control>(), new List<Control>() };
+        private CardPanel _lobbyCard;
+        private CardPanel _statusCard;
+        private Bitmap _backdrop;
+        private TextBox _lobbyCodeInput;
+        private Label _lobbyCodeValue;
+        private string _lobbyCode = String.Empty;
+
+        private string _statusText = "Jogo ainda n\u00e3o conectado ao launcher";
+        private string _steamText = "-";
+        private string _gameText = "-";
+        private string _friendText = "N\u00e3o conectado";
+        private Color _steamColor = Theme.Muted;
+        private Color _gameColor = Theme.Muted;
+        private Color _friendColor = Theme.Muted;
+        private string _signature = "";
+        private DateTime _transientUntil = DateTime.MinValue;
+        private readonly SummerLinkRuntimeBootstrap _summerLinkRuntimeBootstrap = new SummerLinkRuntimeBootstrap();
+        private bool _launchPrepared;
+        private bool _gameSeenRunning;
+        private DateTime _launchStartedAt;
+
+        public LauncherForm()
+        {
+            Text = "MSC Coop Launcher";
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.None;
+            ClientSize = new Size(W, H);
+            MaximizeBox = false;
+            DoubleBuffered = true;
+            BackColor = Color.FromArgb(12, 16, 24);
+            ForeColor = Theme.Text;
+            Font = new Font("Segoe UI", 9F);
+            Opacity = 0;
+
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            _root = Path.Combine(local, "MSC-Coop");
+            _inbox = Path.Combine(_root, "Inbox");
+            _statusPath = Path.Combine(_root, "status.ini");
+            Directory.CreateDirectory(_inbox);
+
+            _summerLinkRuntimeBootstrap.RecoverInterruptedLaunch();
+            BuildInterface();
+            SwitchTab(0);
+            RefreshStatus();
+
+            _refreshTimer = new Timer();
+            _refreshTimer.Interval = 750;
+            _refreshTimer.Tick += delegate { RefreshStatus(); };
+            _refreshTimer.Start();
+
+            _fadeTimer = new Timer();
+            _fadeTimer.Interval = 16;
+            _fadeTimer.Tick += delegate
+            {
+                double next = Opacity + 0.09;
+                if (next >= 1.0) { next = 1.0; _fadeTimer.Stop(); }
+                Opacity = next;
+            };
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.Style |= 0x20000;       // WS_MINIMIZEBOX (taskbar minimize)
+                cp.ClassStyle |= 0x20000;  // CS_DROPSHADOW
+                return cp;
+            }
+        }
+
+        public void Snapshot(string path)
+        {
+            Opacity = 1;
+            Show();
+            Application.DoEvents();
+            using (Bitmap bmp = new Bitmap(W, H))
+            {
+                DrawToBitmap(bmp, new Rectangle(0, 0, W, H));
+                bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            Close();
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            _fadeTimer.Start();
+        }
+
+        private void BuildInterface()
+        {
+            string[] names = new string[] { "JOGO", "NOVIDADES" };
+            int x = 214;
+            for (int i = 0; i < names.Length; i++)
+            {
+                TabButton tab = new TabButton(names[i]);
+                tab.Location = new Point(x, 44);
+                int index = i;
+                tab.Click += delegate { SwitchTab(index); };
+                Controls.Add(tab);
+                _tabs[i] = tab;
+                x += tab.Width + 40;
+            }
+
+            CaptionButton min = new CaptionButton(false);
+            min.Location = new Point(W - 88, 0);
+            min.Click += delegate { WindowState = FormWindowState.Minimized; };
+            Controls.Add(min);
+
+            CaptionButton close = new CaptionButton(true);
+            close.Location = new Point(W - 44, 0);
+            close.Click += delegate { Close(); };
+            Controls.Add(close);
+
+            BuildGamePage();
+            BuildChangelogPage();
+        }
+
+        private void BuildGamePage()
+        {
+            CardPanel news = new CardPanel();
+            news.Location = new Point(32, 122);
+            news.Size = new Size(440, 458);
+            news.FooterHeight = 0;
+            news.FooterText = "MSC Coop";
+            news.Content = delegate(Graphics g, Rectangle b)
+            {
+                Theme.DrawBanner(g, new Rectangle(4, 4, b.Width - 8, 236));
+                Theme.Label(g, "SUMMERLINK | MY SUMMER CAR MULTIPLAYER", Theme.F(25, FontStyle.Bold),
+                    new Rectangle(12, 252, b.Width - 24, 44), Color.White,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                Theme.Label(g, "Entre no My Summer Car com seu amigo usando uma sala compartilhada. Crie ou entre em uma partida pelo SummerLink.",
+                    Theme.F(16, FontStyle.Regular), new Rectangle(32, 304, b.Width - 64, 88),
+                    Color.FromArgb(230, 234, 240), TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+                Theme.Label(g, "Use sempre o SummerLink Launcher para iniciar o jogo, criar uma sala ou entrar na partida.",
+                    Theme.F(14, FontStyle.Regular), new Rectangle(32, 404, b.Width - 64, 48),
+                    Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+            };
+            Controls.Add(news);
+            _pages[0].Add(news);
+
+            CardPanel launch = new CardPanel();
+            launch.Location = new Point(492, 122);
+            launch.Size = new Size(516, 376);
+            launch.FooterHeight = 0;
+            launch.FooterText = "Multiplayer";
+            launch.Content = delegate(Graphics g, Rectangle b)
+            {
+                Theme.Label(g, "MY SUMMER CAR", Theme.F(32, FontStyle.Bold),
+                    new Rectangle(0, 20, b.Width, 46), Color.White,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                Theme.Label(g, _statusText, Theme.F(14, FontStyle.Bold),
+                    new Rectangle(26, 68, b.Width - 52, 28), Theme.Gold,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                Theme.Label(g, "Abra o jogo, crie uma sala para voce e um amigo ou entre com o codigo da sala.",
+                    Theme.F(14, FontStyle.Regular), new Rectangle(34, 103, b.Width - 68, 42),
+                    Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+                Theme.Label(g, "CODIGO DA SALA", Theme.F(12, FontStyle.Bold),
+                    new Rectangle(30, 274, 250, 22), Theme.Muted,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            };
+            Controls.Add(launch);
+            _pages[0].Add(launch);
+            _lobbyCard = launch;
+
+            FlatButton play = new FlatButton("ABRIR JOGO", Theme.Blue, Theme.BlueHot, 19);
+            play.SetBounds(30, 153, 456, 46);
+            play.Click += delegate { LaunchGame(); RefreshStatus(); };
+            launch.Controls.Add(play);
+
+            FlatButton create = new FlatButton("CRIAR SALA", Theme.Play, Theme.PlayHot, 18);
+            create.SetBounds(30, 211, 210, 46);
+            create.Click += delegate { CreateSummerLinkLobby(); };
+            launch.Controls.Add(create);
+
+            _lobbyCodeInput = new TextBox();
+            _lobbyCodeInput.SetBounds(252, 211, 150, 46);
+            _lobbyCodeInput.MaxLength = 16;
+            _lobbyCodeInput.TextAlign = HorizontalAlignment.Center;
+            _lobbyCodeInput.BorderStyle = BorderStyle.FixedSingle;
+            _lobbyCodeInput.BackColor = Color.FromArgb(14, 18, 25);
+            _lobbyCodeInput.ForeColor = Theme.Text;
+            _lobbyCodeInput.Font = new Font("Segoe UI", 16F, FontStyle.Bold, GraphicsUnit.Pixel);
+            launch.Controls.Add(_lobbyCodeInput);
+
+            FlatButton join = new FlatButton("ENTRAR", Theme.Orange, Theme.OrangeHot, 16);
+            join.SetBounds(414, 211, 72, 46);
+            join.Click += delegate { JoinSummerLinkLobby(); };
+            launch.Controls.Add(join);
+
+            _lobbyCodeValue = new Label();
+            _lobbyCodeValue.SetBounds(30, 296, 338, 42);
+            _lobbyCodeValue.Text = "--";
+            _lobbyCodeValue.ForeColor = Theme.Gold;
+            _lobbyCodeValue.BackColor = Color.Transparent;
+            _lobbyCodeValue.Font = new Font("Segoe UI", 20F, FontStyle.Bold, GraphicsUnit.Pixel);
+            _lobbyCodeValue.TextAlign = ContentAlignment.MiddleLeft;
+            launch.Controls.Add(_lobbyCodeValue);
+
+            FlatButton copy = new FlatButton("COPIAR", Theme.Blue, Theme.BlueHot, 14);
+            copy.SetBounds(382, 299, 104, 36);
+            copy.Click += delegate { CopyLobbyCode(); };
+            launch.Controls.Add(copy);
+
+            CardPanel status = new CardPanel();
+            status.Location = new Point(492, 510);
+            status.Size = new Size(516, 70);
+            status.Content = delegate(Graphics g, Rectangle b)
+            {
+                string[] caps = new string[] { "Steam", "Jogo", "Sala", "Multiplayer" };
+                string code = String.IsNullOrEmpty(_lobbyCode) ? "--" : _lobbyCode;
+                string[] vals = new string[] { _steamText, _gameText, code, _friendText };
+                Color[] cols = new Color[] { _steamColor, _gameColor, Theme.Gold, _friendColor };
+                for (int i = 0; i < caps.Length; i++)
+                {
+                    int y = 6 + i * 15;
+                    Theme.Label(g, caps[i], Theme.F(12, FontStyle.Regular), new Rectangle(26, y, 100, 15),
+                        Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                    Theme.Label(g, vals[i], Theme.F(12, FontStyle.Bold), new Rectangle(140, y, b.Width - 166, 15),
+                        cols[i], TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                }
+            };
+            Controls.Add(status);
+            _pages[0].Add(status);
+            _statusCard = status;
+        }
+        private void BuildChangelogPage()
+        {
+            CardPanel card = new CardPanel();
+            card.Location = new Point(32, 122);
+            card.Size = new Size(976, 458);
+            card.FooterHeight = 0;
+            card.FooterText = "Changelog";
+            card.Content = delegate(Graphics g, Rectangle b)
+            {
+                Theme.Label(g, "NOVIDADES", Theme.F(30, FontStyle.Bold), new Rectangle(32, 18, 600, 40),
+                    Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            };
+            Controls.Add(card);
+            _pages[1].Add(card);
+
+            TextBox text = new TextBox();
+            text.Multiline = true;
+            text.ReadOnly = true;
+            text.BorderStyle = BorderStyle.None;
+            text.ScrollBars = ScrollBars.Vertical;
+            text.BackColor = Theme.Card;
+            text.ForeColor = Color.FromArgb(214, 219, 226);
+            text.Font = new Font("Consolas", 15F, FontStyle.Regular, GraphicsUnit.Pixel);
+            text.SetBounds(34, 70, 906, 370);
+            text.Text = ReadChangelog();
+            card.Controls.Add(text);
+        }
+
+        private string ReadChangelog()
+        {
+            string[] candidates = new string[] {
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Changelog.txt"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Path.Combine("..", Path.Combine("..", Path.Combine("Docs", "Changelog.txt")))) };
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                try
+                {
+                    if (File.Exists(candidates[i]))
+                        return File.ReadAllText(candidates[i]).Replace("\r\n", "\n").Replace("\n", "\r\n");
+                }
+                catch { }
+            }
+            return "MSC Coop - vers\u00e3o de desenvolvimento " + Version + "\r\n\r\n" +
+                   "Nenhum Changelog.txt foi encontrado.\r\n" +
+                   "Crie um arquivo chamado Changelog.txt na mesma pasta deste launcher\r\n" +
+                   "e o conte\u00fado dele aparecer\u00e1 aqui.";
+        }
+
+        private void SwitchTab(int index)
+        {
+            for (int i = 0; i < _pages.Length; i++)
+            {
+                bool on = i == index;
+                _tabs[i].Active = on;
+                for (int k = 0; k < _pages[i].Count; k++) _pages[i][k].Visible = on;
+            }
+        }
+
+        // ---------- painting ----------
+
+                private Bitmap BuildBackdrop()
+        {
+            if (Assets.Hero != null)
+            {
+                using (Bitmap small = new Bitmap(W / 4, H / 4))
+                {
+                    using (Graphics sg = Graphics.FromImage(small))
+                    {
+                        Theme.DrawCover(sg, Assets.Hero, new Rectangle(0, 0, W / 4, H / 4), 0.62f);
+                    }
+                    Bitmap res = new Bitmap(W, H);
+                    using (Graphics rg = Graphics.FromImage(res))
+                    {
+                        rg.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        rg.PixelOffsetMode = PixelOffsetMode.Half;
+                        rg.DrawImage(small, new Rectangle(0, 0, W, H));
+                    }
+                    return res;
+                }
+            }
+            // Render the scene small, shrink it again and stretch it back up: a cheap blur.
+            using (Bitmap scene = new Bitmap(440, 262))
+            {
+                using (Graphics g = Graphics.FromImage(scene))
+                {
+                    Theme.DrawBanner(g, new Rectangle(0, 0, 440, 262));
+                }
+                using (Bitmap tiny = new Bitmap(36, 22))
+                {
+                    using (Graphics g = Graphics.FromImage(tiny))
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.DrawImage(scene, new Rectangle(0, 0, 36, 22));
+                    }
+                    Bitmap result = new Bitmap(W, H);
+                    using (Graphics g = Graphics.FromImage(result))
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = PixelOffsetMode.Half;
+                        g.DrawImage(tiny, new Rectangle(0, 0, W, H));
+                    }
+                    return result;
+                }
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle rc = new Rectangle(0, 0, W, H);
+
+            if (_backdrop == null) _backdrop = BuildBackdrop();
+            g.DrawImageUnscaled(_backdrop, 0, 0);
+
+            using (LinearGradientBrush shade = new LinearGradientBrush(rc, Color.FromArgb(70, 8, 12, 20), Color.FromArgb(115, 6, 8, 13), 90f))
+            {
+                g.FillRectangle(shade, rc);
+            }
+
+            // header
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(214, 8, 10, 15)))
+            {
+                g.FillRectangle(b, 0, 0, W, HeaderH);
+            }
+            Rectangle accent = new Rectangle(0, HeaderH - 3, W, 3);
+            using (LinearGradientBrush ab = new LinearGradientBrush(accent, Theme.Gold, Theme.Orange, 0f))
+            {
+                g.FillRectangle(ab, accent);
+            }
+
+            // logo
+            if (Assets.Logo != null)
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(Assets.Logo, new Rectangle(16, 4, 172, 97));
+            }
+            else
+            {            Rectangle lg = new Rectangle(28, 16, 76, 76);
+            using (LinearGradientBrush b = new LinearGradientBrush(lg, Color.FromArgb(255, 200, 64), Theme.Orange, 60f))
+            {
+                g.FillEllipse(b, lg);
+            }
+            Rectangle inner = new Rectangle(lg.X + 7, lg.Y + 7, lg.Width - 14, lg.Height - 14);
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(18, 32, 52)))
+            {
+                g.FillEllipse(b, inner);
+            }
+            using (Pen p = new Pen(Theme.Blue, 3f))
+            {
+                g.DrawEllipse(p, inner);
+            }
+            Theme.Label(g, "MSC", Theme.F(26, FontStyle.Bold | FontStyle.Italic), new Rectangle(lg.X, lg.Y + 12, lg.Width, 34),
+                Color.FromArgb(124, 214, 70), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            Theme.Label(g, "COOP", Theme.F(13, FontStyle.Bold), new Rectangle(lg.X, lg.Y + 44, lg.Width, 18),
+                Theme.OrangeHot, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+
+            }
+
+            // build tag (top right, under the window buttons)
+            Theme.Label(g, "BUILD DE DESENVOLVIMENTO  " + Version, Theme.F(13, FontStyle.Bold), new Rectangle(W - 360, 58, 328, 22),
+                Theme.Gold, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+
+            // footer
+            Theme.Label(g, "MSC Coop \u00e9 um projeto independente.", Theme.F(13, FontStyle.Regular), new Rectangle(36, H - 33, 500, 24),
+                Color.FromArgb(158, 166, 178), TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+
+            using (Pen p = new Pen(Color.FromArgb(48, 58, 72), 1f))
+            {
+                g.DrawRectangle(p, 0, 0, W - 1, H - 1);
+            }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left && e.Y < HeaderH)
+            {
+                Native.ReleaseCapture();
+                Native.SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); // WM_NCLBUTTONDOWN, HTCAPTION
+            }
+        }
+
+        // ---------- launcher logic (same behaviour as the original launcher) ----------
+
+        private void QueueThenLaunch(string command)
+        {
+            QueueCommand(command);
+            if (IsProcessRunning("mysummercar"))
+                SetTransientStatus("Comando enviado ao My Summer Car. Aguardando resposta...");
+            else
+                LaunchGame();
+            RefreshStatus();
+        }
+
+        private void CreateSummerLinkLobby()
+        {
+            DialogResult choice = MessageBox.Show(this,
+                "Como deseja iniciar a partida?\r\n\r\n" +
+                "SIM  - NOVO MUNDO: arquiva o save atual do host e inicia um mundo limpo.\r\n\r\n" +
+                "NAO  - CONTINUAR: mantem o mundo e o progresso atuais.\r\n\r\n" +
+                "CANCELAR: volta sem criar a sala.",
+                "MSC Coop - Criar sala", MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (choice == DialogResult.Yes)
+                QueueThenLaunch("CREATE_SUMMERLINK_LOBBY_NEW");
+            else if (choice == DialogResult.No)
+                QueueThenLaunch("CREATE_SUMMERLINK_LOBBY");
+        }
+        private void JoinSummerLinkLobby()
+        {
+            string code = (_lobbyCodeInput != null ? _lobbyCodeInput.Text : String.Empty).Trim();
+            if (code.Length < 4 || code.Length > 16)
+            {
+                MessageBox.Show(this, "Digite o codigo da sala exatamente como foi enviado (4 a 16 caracteres).",
+                    "MSC Coop Launcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            QueueThenLaunch("JOIN_SUMMERLINK|" + code);
+        }
+
+        private void CopyLobbyCode()
+        {
+            if (String.IsNullOrEmpty(_lobbyCode) || _lobbyCode.Length < 4)
+            {
+                SetTransientStatus("O codigo da sala ainda nao foi recebido.");
+                return;
+            }
+            try
+            {
+                Clipboard.SetText(_lobbyCode);
+                SetTransientStatus("Codigo da sala copiado. Envie-o ao seu amigo.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nao foi possivel copiar o codigo:" + Environment.NewLine + ex.Message,
+                    "MSC Coop Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        private void QueueCommand(string command)
+        {
+            try
+            {
+                Directory.CreateDirectory(_inbox);
+                string name = DateTime.UtcNow.Ticks.ToString() + "_" + Guid.NewGuid().ToString("N") + ".cmd";
+                string target = Path.Combine(_inbox, name);
+                string temp = target + ".tmp";
+                File.WriteAllText(temp, command, new UTF8Encoding(false));
+                File.Move(temp, target);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "N\u00e3o foi poss\u00edvel enviar o comando ao jogo:\r\n" + ex.Message,
+                    "MSC Coop Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LaunchGame()
+        {
+            if (IsProcessRunning("mysummercar"))
+            {
+                SetTransientStatus("My Summer Car ja esta aberto. Feche-o para iniciar uma nova sessao por este launcher.");
+                return;
+            }
+
+            try
+            {
+                string issue = _summerLinkRuntimeBootstrap.ValidateInstall();
+                if (issue != null)
+                {
+                    MessageBox.Show(this,
+                        issue + "\r\n\r\nDepois da instalacao inicial, use somente o MSC Coop Launcher para abrir o jogo.",
+                        "MSC Coop Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    SetTransientStatus("SummerLink: componente de multiplayer ausente ou incompleto.");
+                    return;
+                }
+
+                _summerLinkRuntimeBootstrap.Prepare();
+
+                string flagDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MSC-Coop");
+                Directory.CreateDirectory(flagDir);
+                string flagPath = Path.Combine(flagDir, "launch.flag");
+                File.WriteAllText(flagPath, DateTime.UtcNow.ToString("o"), new UTF8Encoding(false));
+
+                ProcessStartInfo start = new ProcessStartInfo();
+                // Same Steam entry point used by the WreckMP launcher's Play button.
+                start.FileName = "steam://rungameid/516750/";
+                start.UseShellExecute = true;
+                Process.Start(start);
+
+                _launchPrepared = true;
+                _gameSeenRunning = false;
+                _launchStartedAt = DateTime.UtcNow;
+                SetTransientStatus("Preparando o SummerLink e abrindo My Summer Car...");
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    string flagPath = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        Path.Combine("MSC-Coop", "launch.flag"));
+                    if (File.Exists(flagPath)) File.Delete(flagPath);
+                }
+                catch { }
+                _summerLinkRuntimeBootstrap.RestoreDoorstop();
+                MessageBox.Show(this,
+                    "Nao foi possivel iniciar o SummerLink pelo SummerLink Launcher.\r\n\r\n" + ex.Message,
+                    "MSC Coop Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                SetTransientStatus("Falha ao iniciar o multiplayer.");
+            }
+        }
+        private static bool IsProcessRunning(string name)
+        {
+            try
+            {
+                Process[] processes = Process.GetProcessesByName(name);
+                bool running = processes != null && processes.Length > 0;
+                if (processes != null)
+                {
+                    for (int i = 0; i < processes.Length; i++) processes[i].Dispose();
+                }
+                return running;
+            }
+            catch { return false; }
+        }
+
+        private void JoinById(string rawId)
+        {
+            ulong value;
+            if (!UInt64.TryParse((rawId ?? String.Empty).Trim(), out value) || value == 0)
+            {
+                MessageBox.Show(this, "Digite um ID de lobby da Steam v\u00e1lido.", "MSC Coop Launcher",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            QueueThenLaunch("JOIN_LOBBY|" + value.ToString());
+        }
+
+        private void RefreshStatus()
+        {
+            Dictionary<string, string> values = ReadIni(_statusPath);
+            string modVersion = Get(values, "version", String.Empty);
+            bool statusCurrent = modVersion.StartsWith("0.2.16", StringComparison.Ordinal);
+            string latestLobbyCode = statusCurrent ? Get(values, "lobby_id", String.Empty) : String.Empty;
+            if (!String.Equals(_lobbyCode, latestLobbyCode, StringComparison.Ordinal))
+            {
+                _lobbyCode = latestLobbyCode;
+                if (_lobbyCodeValue != null)
+                    _lobbyCodeValue.Text = String.IsNullOrEmpty(_lobbyCode) ? "--" : _lobbyCode;
+                if (_statusCard != null) _statusCard.Invalidate();
+            }
+            bool gameRunning = IsProcessRunning("mysummercar");
+            MonitorSummerLinkRuntimeLaunch(gameRunning);
+            bool steamRunning = IsProcessRunning("steam");
+
+            string status = statusCurrent ? Get(values, "status",
+                gameRunning ? "My Summer Car iniciado; aguardando a sessão SummerLink..." :
+                "SummerLink pronto. Inicie por este launcher.") :
+                (gameRunning ? "My Summer Car iniciado; aguardando MSC Coop 0.2.16..." :
+                "Pronto para iniciar pelo MSC Coop Launcher.");
+            if (DateTime.UtcNow > _transientUntil)
+                _statusText = TrStatus(status);
+
+            _steamText = steamRunning ? "Ativa" : "Offline";
+            _steamColor = steamRunning ? Theme.Good : Theme.Bad;
+            _gameText = gameRunning ? "Rodando" : "Fechado";
+            _gameColor = gameRunning ? Theme.Good : Theme.Muted;
+
+            string connection = Get(values, "connected", "0");
+            bool modLoaded = gameRunning && statusCurrent;
+            if (connection == "1")
+                _friendText = "Conectado";
+            else if (gameRunning && modLoaded)
+                _friendText = "Aguardando lobby";
+            else if (gameRunning)
+                _friendText = "Carregando SummerLink";
+            else
+                _friendText = "Pronto para iniciar";
+            _friendColor = connection == "1" ? Theme.Good : Theme.Muted;
+
+            string signature = _statusText + "|" + _steamText + "|" + _gameText + "|" + _friendText + "|" + _lobbyCode;
+            if (signature != _signature)
+            {
+                _signature = signature;
+                if (_lobbyCard != null) _lobbyCard.Invalidate();
+                if (_statusCard != null) _statusCard.Invalidate();
+            }
+        }
+
+        private void MonitorSummerLinkRuntimeLaunch(bool gameRunning)
+        {
+            if (!_launchPrepared) return;
+            if (gameRunning)
+            {
+                _gameSeenRunning = true;
+                return;
+            }
+
+            if (_gameSeenRunning || DateTime.UtcNow - _launchStartedAt > TimeSpan.FromMinutes(5))
+            {
+                bool hadGame = _gameSeenRunning;
+                _summerLinkRuntimeBootstrap.RestoreDoorstop();
+                SummerLinkRuntimeBootstrap.RestoreSaveBackups();
+                _launchPrepared = false;
+                _gameSeenRunning = false;
+                SetTransientStatus(hadGame
+                    ? "Sessao encerrada; configuracao e backups restaurados."
+                    : "O jogo nao iniciou; configuracao original restaurada.");
+            }
+        }
+        private static string TrStatus(string s) { string p = "Steam connected as "; if (s != null && s.StartsWith(p)) return "Steam conectada como " + s.Substring(p.Length); return s; } private Dictionary<string, string> ReadIni(string path)
+        {
+            Dictionary<string, string> result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (!File.Exists(path)) return result;
+                string[] lines = File.ReadAllLines(path);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    int split = lines[i].IndexOf('=');
+                    if (split <= 0) continue;
+                    result[lines[i].Substring(0, split).Trim()] = lines[i].Substring(split + 1).Trim();
+                }
+            }
+            catch { }
+            return result;
+        }
+
+        private static string Get(Dictionary<string, string> values, string key, string fallback)
+        {
+            string value;
+            return values.TryGetValue(key, out value) && !String.IsNullOrEmpty(value) ? value : fallback;
+        }
+
+        private void SetTransientStatus(string value)
+        {
+            _statusText = value;
+            _transientUntil = DateTime.UtcNow.AddSeconds(4);
+            if (_lobbyCard != null) _lobbyCard.Invalidate();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if (_refreshTimer != null) _refreshTimer.Stop();
+            if (_fadeTimer != null) _fadeTimer.Stop();
+            if (_backdrop != null) _backdrop.Dispose();
+            if (!IsProcessRunning("mysummercar") && _launchPrepared)
+            {
+                _summerLinkRuntimeBootstrap.RestoreDoorstop();
+                SummerLinkRuntimeBootstrap.RestoreSaveBackups();
+            }
+            base.OnFormClosed(e);
+        }
+    }
+}
+
+
+
+
+
+
+
+
+
+

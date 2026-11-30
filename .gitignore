@@ -1,0 +1,38 @@
+# Local backups and snapshots
+/Backup/
+**/*.bak
+**/*.bak-*
+**/*.before
+**/*.before-*
+**/*.installed-before*
+
+# Generated build output
+/Build/Plugin/
+/Build/Release/
+/Build/*.ps1
+/Launcher/MSC-Coop-Launcher.exe
+/Launcher-Redesign/
+
+# Third-party dependencies are not vendored in this repository
+/Dependencies/
+
+# Local diagnostic and machine-specific files
+*.log
+/_reflect-*.ps1
+/_install-three-features.ps1
+/CLEANUP-*.txt
+
+# Local/generated build outputs and diagnostics
+/Build/Evidence/
+/Build/ModStaging/
+/Build/Temp/
+/Build/*.dll
+/Build/*.exe
+/Build/*.json
+/Build/*.txt
+/Build/*.png
+/Build/*.log
+/Build/Installed*
+/Build/ModInstall*
+/Build/Redesigned*
+/Build/Game-*
