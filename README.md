@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+  <b>English</b> · <a href="README.pt-BR.md">Português (BR)</a>
+</p>
+
+<p align="center">
   <img alt="Status: beta" src="https://img.shields.io/badge/STATUS-BETA-F28C28?style=for-the-badge&labelColor=14110E">
   <img alt="Platform: Windows" src="https://img.shields.io/badge/PLATFORM-WINDOWS-F2EBDD?style=for-the-badge&labelColor=14110E">
   <img alt=".NET Framework" src="https://img.shields.io/badge/.NET-FRAMEWORK-B5532A?style=for-the-badge&labelColor=14110E">
