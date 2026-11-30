@@ -852,7 +852,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.31";
+        private const string Version = "0.2.32";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -974,17 +974,28 @@ namespace MscCoop.Launcher
                     Path.Combine(appData, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar")
                 };
 
+                bool allShortcutDirectoriesChecked = true;
                 for (int i = 0; i < shortcutDirectories.Length; i++)
                 {
                     string directory = shortcutDirectories[i];
                     if (!Directory.Exists(directory)) continue;
                     string[] shortcuts;
                     try { shortcuts = Directory.GetFiles(directory, "*.lnk", SearchOption.TopDirectoryOnly); }
-                    catch { continue; }
+                    catch
+                    {
+                        allShortcutDirectoriesChecked = false;
+                        continue;
+                    }
 
                     for (int j = 0; j < shortcuts.Length; j++)
-                        RefreshShortcutIcon(shortcuts[j], launcherPath, iconPath);
+                        if (!RefreshShortcutIcon(shortcuts[j], launcherPath, iconPath))
+                            allShortcutDirectoriesChecked = false;
                 }
+
+                // Keep old icons if any known shortcut location could not be checked or updated.
+                // This prevents breaking a shortcut that may still reference an older version.
+                if (allShortcutDirectoriesChecked)
+                    CleanupObsoleteApplicationIcons(_root, iconPath);
             }
             catch
             {
@@ -992,15 +1003,15 @@ namespace MscCoop.Launcher
             }
         }
 
-        private static void RefreshShortcutIcon(string shortcutPath, string launcherPath, string iconPath)
+        private static bool RefreshShortcutIcon(string shortcutPath, string launcherPath, string iconPath)
         {
             object shell = null;
             object shortcut = null;
             try
             {
-                if (!File.Exists(shortcutPath)) return;
+                if (!File.Exists(shortcutPath)) return true;
                 Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-                if (shellType == null) return;
+                if (shellType == null) return false;
                 shell = Activator.CreateInstance(shellType);
                 shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod,
                     null, shell, new object[] { shortcutPath });
@@ -1010,19 +1021,50 @@ namespace MscCoop.Launcher
                 string target = Convert.ToString(targetValue);
                 if (String.IsNullOrEmpty(target) ||
                     !String.Equals(Path.GetFullPath(target), Path.GetFullPath(launcherPath), StringComparison.OrdinalIgnoreCase))
-                    return;
+                    return true;
 
                 shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty,
                     null, shortcut, new object[] { iconPath + ",0" });
                 shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod,
                     null, shortcut, new object[0]);
                 try { SHChangeNotify(0x00002000, 0x0005, shortcutPath, IntPtr.Zero); } catch { }
+                return true;
             }
-            catch { }
+            catch { return false; }
             finally
             {
                 try { if (shortcut != null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut); } catch { }
                 try { if (shell != null && Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell); } catch { }
+            }
+        }
+
+        private static void CleanupObsoleteApplicationIcons(string appDirectory, string currentIconPath)
+        {
+            string currentFullPath;
+            try { currentFullPath = Path.GetFullPath(currentIconPath); }
+            catch { return; }
+
+            string[] oldIcons;
+            try { oldIcons = Directory.GetFiles(appDirectory, "SummerLink-icon-*.ico", SearchOption.TopDirectoryOnly); }
+            catch { return; }
+
+            for (int i = 0; i < oldIcons.Length; i++)
+            {
+                try
+                {
+                    if (!String.Equals(Path.GetFullPath(oldIcons[i]), currentFullPath, StringComparison.OrdinalIgnoreCase))
+                        File.Delete(oldIcons[i]);
+                }
+                catch { }
+            }
+
+            // Remove abandoned temporary icon files left by an interrupted previous launch.
+            string[] abandonedTemps;
+            try { abandonedTemps = Directory.GetFiles(appDirectory, "SummerLink-icon-*.ico.new", SearchOption.TopDirectoryOnly); }
+            catch { return; }
+            for (int i = 0; i < abandonedTemps.Length; i++)
+            {
+                try { File.Delete(abandonedTemps[i]); } catch { }
             }
         }
 

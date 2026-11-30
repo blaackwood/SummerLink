@@ -66,9 +66,36 @@ try {
     $launcherAssembly = [Reflection.Assembly]::LoadFile($launcher)
     $launcherType = $launcherAssembly.GetType('MscCoop.Launcher.LauncherForm', $true)
     $versionField = $launcherType.GetField('Version', [Reflection.BindingFlags]'Static,NonPublic')
-    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.31') {
-        throw 'Update launcher version is not 0.2.31.'
+    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.32') {
+        throw 'Update launcher version is not 0.2.32.'
     }
+
+    $cleanupMethod = $launcherType.GetMethod('CleanupObsoleteApplicationIcons', [Reflection.BindingFlags]'Static,NonPublic')
+    if ($null -eq $cleanupMethod) { throw 'Launcher icon cleanup method is missing.' }
+    $cleanupTestRoot = Join-Path $env:TEMP ('SummerLink-IconCleanupTest-' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $cleanupTestRoot -Force | Out-Null
+    try {
+        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.32.ico'
+        $oldTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.31.ico'
+        $abandonedTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.30.ico.new'
+        $unrelatedTestFile = Join-Path $cleanupTestRoot 'keep-me.txt'
+        foreach ($testFile in @($currentTestIcon, $oldTestIcon, $abandonedTestIcon, $unrelatedTestFile)) {
+            [System.IO.File]::WriteAllText($testFile, 'self-test')
+        }
+        [object[]]$cleanupArguments = @([string]$cleanupTestRoot, [string]$currentTestIcon)
+        $cleanupMethod.Invoke($null, $cleanupArguments)
+        if (-not (Test-Path -LiteralPath $currentTestIcon)) { throw 'Icon cleanup removed the current version icon.' }
+        if (Test-Path -LiteralPath $oldTestIcon) { throw 'Icon cleanup kept an obsolete version icon.' }
+        if (Test-Path -LiteralPath $abandonedTestIcon) { throw 'Icon cleanup kept an abandoned temporary icon.' }
+        if (-not (Test-Path -LiteralPath $unrelatedTestFile)) { throw 'Icon cleanup removed an unrelated file.' }
+        Write-Output 'VERSIONED_ICON_CLEANUP=PASS (old icons removed; current and unrelated files preserved)'
+    }
+    finally {
+        if (Test-Path -LiteralPath $cleanupTestRoot) {
+            Remove-Item -LiteralPath $cleanupTestRoot -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
     $iconResource = $launcherAssembly.GetManifestResourceStream('SummerLink-icon.ico')
     if ($null -eq $iconResource) { throw 'Versioned launcher icon resource is missing.' }
     try {
