@@ -66,8 +66,8 @@ try {
     $launcherAssembly = [Reflection.Assembly]::LoadFile($launcher)
     $launcherType = $launcherAssembly.GetType('MscCoop.Launcher.LauncherForm', $true)
     $versionField = $launcherType.GetField('Version', [Reflection.BindingFlags]'Static,NonPublic')
-    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.33') {
-        throw 'Update launcher version is not 0.2.33.'
+    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.34') {
+        throw 'Update launcher version is not 0.2.34.'
     }
 
     $cleanupMethod = $launcherType.GetMethod('CleanupObsoleteApplicationIcons', [Reflection.BindingFlags]'Static,NonPublic')
@@ -75,9 +75,9 @@ try {
     $cleanupTestRoot = Join-Path $env:TEMP ('SummerLink-IconCleanupTest-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $cleanupTestRoot -Force | Out-Null
     try {
-        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.33.ico'
-        $oldTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.32.ico'
-        $abandonedTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.31.ico.new'
+        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.34.ico'
+        $oldTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.33.ico'
+        $abandonedTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.32.ico.new'
         $unrelatedTestFile = Join-Path $cleanupTestRoot 'keep-me.txt'
         foreach ($testFile in @($currentTestIcon, $oldTestIcon, $abandonedTestIcon, $unrelatedTestFile)) {
             [System.IO.File]::WriteAllText($testFile, 'self-test')
@@ -93,6 +93,89 @@ try {
     finally {
         if (Test-Path -LiteralPath $cleanupTestRoot) {
             Remove-Item -LiteralPath $cleanupTestRoot -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    $migrationMethod = $launcherType.GetMethod('MigrateShortcut', [Reflection.BindingFlags]'Static,NonPublic')
+    if ($null -eq $migrationMethod) { throw 'Launcher shortcut migration method is missing.' }
+    $migrationTestRoot = Join-Path $env:TEMP ('SummerLink-ShortcutMigrationTest-' + [Guid]::NewGuid().ToString('N'))
+    $oldShortcutFolder = Join-Path $migrationTestRoot 'OldStartMenu'
+    $newShortcutFolder = Join-Path $migrationTestRoot 'SummerLink'
+    New-Item -ItemType Directory -Path $oldShortcutFolder -Force | Out-Null
+    New-Item -ItemType Directory -Path $newShortcutFolder -Force | Out-Null
+    try {
+        $testLauncher = Join-Path $migrationTestRoot 'SummerLink-test.exe'
+        $otherTarget = Join-Path $migrationTestRoot 'unrelated.exe'
+        [System.IO.File]::WriteAllText($testLauncher, 'test-launcher')
+        [System.IO.File]::WriteAllText($otherTarget, 'other-app')
+        $legacyShortcut = Join-Path $oldShortcutFolder 'MSC Coop Launcher.lnk'
+        $newShortcut = Join-Path $newShortcutFolder 'SummerLink Launcher.lnk'
+        $shell = New-Object -ComObject WScript.Shell
+        try {
+            $legacy = $shell.CreateShortcut($legacyShortcut)
+            $legacy.TargetPath = $testLauncher
+            $legacy.Save()
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($legacy)
+        }
+        finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+
+        [object[]]$migrationArguments = @(
+            [string]$legacyShortcut, [string]$newShortcut, [string]$testLauncher,
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.34.ico'), [string]'SummerLink Launcher'
+        )
+        $migrated = [bool]$migrationMethod.Invoke($null, $migrationArguments)
+        if (-not $migrated) { throw 'Shortcut migration returned failure.' }
+        if (-not (Test-Path -LiteralPath $newShortcut)) { throw 'New SummerLink Start Menu shortcut was not created.' }
+        if (Test-Path -LiteralPath $legacyShortcut) { throw 'Legacy MSC Coop shortcut was not removed.' }
+
+        $shell = New-Object -ComObject WScript.Shell
+        try {
+            $created = $shell.CreateShortcut($newShortcut)
+            if (-not [String]::Equals([IO.Path]::GetFullPath($created.TargetPath), [IO.Path]::GetFullPath($testLauncher), [StringComparison]::OrdinalIgnoreCase)) {
+                throw 'New SummerLink shortcut points to an unexpected executable.'
+            }
+            if ($created.Description -ne 'SummerLink Launcher') { throw 'New shortcut description is not SummerLink Launcher.' }
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($created)
+        }
+        finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+
+        $conflictLegacy = Join-Path $oldShortcutFolder 'MSC Coop Conflict.lnk'
+        $conflictCurrent = Join-Path $newShortcutFolder 'SummerLink Conflict.lnk'
+        $shell = New-Object -ComObject WScript.Shell
+        try {
+            $legacy = $shell.CreateShortcut($conflictLegacy)
+            $legacy.TargetPath = $testLauncher
+            $legacy.Save()
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($legacy)
+            $conflict = $shell.CreateShortcut($conflictCurrent)
+            $conflict.TargetPath = $otherTarget
+            $conflict.Save()
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($conflict)
+        }
+        finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+
+        [object[]]$conflictArguments = @(
+            [string]$conflictLegacy, [string]$conflictCurrent, [string]$testLauncher,
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.34.ico'), [string]'SummerLink Launcher'
+        )
+        $conflictResult = [bool]$migrationMethod.Invoke($null, $conflictArguments)
+        if ($conflictResult) { throw 'Migration overwrote an unrelated shortcut using the new name.' }
+        if (-not (Test-Path -LiteralPath $conflictLegacy)) { throw 'Migration removed a legacy shortcut after a name conflict.' }
+        $missingLegacy = Join-Path $oldShortcutFolder 'deleted-by-user.lnk'
+        $missingCurrent = Join-Path $newShortcutFolder 'user-deleted-SummerLink.lnk'
+        [object[]]$missingArguments = @(
+            [string]$missingLegacy, [string]$missingCurrent, [string]$testLauncher,
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.34.ico'), [string]'SummerLink Launcher'
+        )
+        $missingResult = [bool]$migrationMethod.Invoke($null, $missingArguments)
+        if (-not $missingResult -or (Test-Path -LiteralPath $missingCurrent)) {
+            throw 'Migration recreated a shortcut the user had removed.'
+        }
+        Write-Output 'SHORTCUT_NAME_MIGRATION=PASS (legacy renamed; conflicts and user-deleted shortcuts preserved)'
+    }
+    finally {
+        if (Test-Path -LiteralPath $migrationTestRoot) {
+            Remove-Item -LiteralPath $migrationTestRoot -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
 

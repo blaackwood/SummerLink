@@ -1,4 +1,22 @@
-﻿## SummerLink 0.2.33 Beta
+﻿## SummerLink 0.2.34 Beta
+
+### EN
+- Standardized the visible Windows app name as SummerLink.
+- New desktop shortcut is named SummerLink; the Start Menu group is SummerLink with a SummerLink Launcher shortcut.
+- Existing MSC Coop desktop and Start Menu shortcuts are migrated automatically when an updated launcher starts.
+- Migration removes only legacy shortcuts that point to the installed SummerLink executable; unrelated shortcuts and non-empty folders are preserved.
+- Updated Windows executable product metadata to SummerLink.
+
+### PT-BR
+- Padronizado o nome visível do aplicativo no Windows como SummerLink.
+- O novo atalho da área de trabalho se chama SummerLink; no Menu Iniciar, a pasta é SummerLink e o atalho é SummerLink Launcher.
+- Os atalhos antigos MSC Coop da área de trabalho e do Menu Iniciar são migrados automaticamente quando o launcher atualizado é iniciado.
+- A migração remove somente atalhos antigos que apontam para o executável instalado do SummerLink; atalhos de outros programas e pastas com conteúdo são preservados.
+- Metadados do executável do Windows atualizados para SummerLink.
+
+---
+
+## SummerLink 0.2.33 Beta
 
 ### EN
 - Choose the maximum number of players when creating a lobby from the SummerLink Launcher.

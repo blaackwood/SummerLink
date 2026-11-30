@@ -27,6 +27,6 @@ if errorlevel 1 exit /b 1
 copy /Y "%OUT%\MSC-Coop-Launcher.exe" "%ROOT%\Launcher\MSC-Coop-Launcher.exe" >nul
 if errorlevel 1 exit /b 1
 echo.
-echo MSC Coop Redesigned Launcher compiled successfully.
+echo SummerLink Launcher compiled successfully.
 echo Output: %OUT%\MSC-Coop-Launcher.exe
 endlocal

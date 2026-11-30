@@ -11,6 +11,14 @@ using System.Web.Script.Serialization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
+using System.Reflection;
+
+[assembly: AssemblyTitle("SummerLink")]
+[assembly: AssemblyDescription("SummerLink multiplayer launcher for My Summer Car")]
+[assembly: AssemblyCompany("SummerLink Project")]
+[assembly: AssemblyProduct("SummerLink")]
+[assembly: AssemblyVersion("0.2.34.0")]
+[assembly: AssemblyFileVersion("0.2.34.0")]
 
 namespace MscCoop.Launcher
 {
@@ -852,7 +860,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.33";
+        private const string Version = "0.2.34";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -969,13 +977,15 @@ namespace MscCoop.Launcher
                 string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                 string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
                 string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                bool allShortcutDirectoriesChecked = MigrateApplicationShortcuts(launcherPath, iconPath);
+
                 string[] shortcutDirectories = new string[] {
                     desktop,
+                    Path.Combine(programs, "SummerLink"),
                     Path.Combine(programs, "MSC Coop"),
                     Path.Combine(appData, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar")
                 };
 
-                bool allShortcutDirectoriesChecked = true;
                 for (int i = 0; i < shortcutDirectories.Length; i++)
                 {
                     string directory = shortcutDirectories[i];
@@ -1030,6 +1040,112 @@ namespace MscCoop.Launcher
                     null, shortcut, new object[0]);
                 try { SHChangeNotify(0x00002000, 0x0005, shortcutPath, IntPtr.Zero); } catch { }
                 return true;
+            }
+            catch { return false; }
+            finally
+            {
+                try { if (shortcut != null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut); } catch { }
+                try { if (shell != null && Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell); } catch { }
+            }
+        }
+
+        private static bool MigrateApplicationShortcuts(string launcherPath, string iconPath)
+        {
+            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+            string oldMenu = Path.Combine(programs, "MSC Coop");
+            string newMenu = Path.Combine(programs, "SummerLink");
+            bool success = true;
+
+            if (!MigrateShortcut(Path.Combine(desktop, "MSC Coop.lnk"),
+                Path.Combine(desktop, "SummerLink.lnk"), launcherPath, iconPath, "SummerLink"))
+                success = false;
+            if (!MigrateShortcut(Path.Combine(oldMenu, "MSC Coop Launcher.lnk"),
+                Path.Combine(newMenu, "SummerLink Launcher.lnk"), launcherPath, iconPath, "SummerLink Launcher"))
+                success = false;
+
+            // Remove only the old, now-empty application folder. Never recursively delete user content.
+            try
+            {
+                if (Directory.Exists(oldMenu) && Directory.GetFileSystemEntries(oldMenu).Length == 0)
+                    Directory.Delete(oldMenu, false);
+            }
+            catch { success = false; }
+
+            return success;
+        }
+
+        private static bool MigrateShortcut(string legacyPath, string currentPath,
+            string launcherPath, string iconPath, string description)
+        {
+            object shell = null;
+            object shortcut = null;
+            try
+            {
+                // Respect shortcuts the user intentionally deleted: migrate only when an old or new
+                // SummerLink-owned shortcut is already present.
+                if (!File.Exists(legacyPath) && !File.Exists(currentPath))
+                    return true;
+
+                Directory.CreateDirectory(Path.GetDirectoryName(currentPath));
+
+                // Do not overwrite an unrelated shortcut that happens to use the new display name.
+                if (File.Exists(currentPath) && !ShortcutTargetsLauncher(currentPath, launcherPath))
+                    return false;
+
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null) return false;
+                shell = Activator.CreateInstance(shellType);
+                shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod,
+                    null, shell, new object[] { currentPath });
+                Type shortcutType = shortcut.GetType();
+                shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty,
+                    null, shortcut, new object[] { launcherPath });
+                shortcutType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty,
+                    null, shortcut, new object[] { Path.GetDirectoryName(launcherPath) });
+                shortcutType.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty,
+                    null, shortcut, new object[] { description });
+                shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty,
+                    null, shortcut, new object[] { iconPath + ",0" });
+                shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod,
+                    null, shortcut, new object[0]);
+
+                // Delete the legacy shortcut only after the replacement has been saved successfully,
+                // and only when it points to this exact SummerLink launcher.
+                if (!String.Equals(currentPath, legacyPath, StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(legacyPath) && ShortcutTargetsLauncher(legacyPath, launcherPath))
+                    File.Delete(legacyPath);
+
+                try { SHChangeNotify(0x00002000, 0x0005, currentPath, IntPtr.Zero); } catch { }
+                if (!String.Equals(currentPath, legacyPath, StringComparison.OrdinalIgnoreCase))
+                    try { SHChangeNotify(0x00002000, 0x0005, legacyPath, IntPtr.Zero); } catch { }
+                return true;
+            }
+            catch { return false; }
+            finally
+            {
+                try { if (shortcut != null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut); } catch { }
+                try { if (shell != null && Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell); } catch { }
+            }
+        }
+
+        private static bool ShortcutTargetsLauncher(string shortcutPath, string launcherPath)
+        {
+            object shell = null;
+            object shortcut = null;
+            try
+            {
+                if (!File.Exists(shortcutPath)) return false;
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null) return false;
+                shell = Activator.CreateInstance(shellType);
+                shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod,
+                    null, shell, new object[] { shortcutPath });
+                object value = shortcut.GetType().InvokeMember("TargetPath",
+                    System.Reflection.BindingFlags.GetProperty, null, shortcut, new object[0]);
+                string target = Convert.ToString(value);
+                return !String.IsNullOrEmpty(target) &&
+                    String.Equals(Path.GetFullPath(target), Path.GetFullPath(launcherPath), StringComparison.OrdinalIgnoreCase);
             }
             catch { return false; }
             finally

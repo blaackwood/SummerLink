@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -18,9 +19,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("SummerLink")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 SummerLink contributors.")]
 [assembly: AssemblyTrademark("SummerLink")]
-[assembly: AssemblyVersion("0.2.33.0")]
-[assembly: AssemblyFileVersion("0.2.33.0")]
-[assembly: AssemblyInformationalVersion("0.2.33")]
+[assembly: AssemblyVersion("0.2.34.0")]
+[assembly: AssemblyFileVersion("0.2.34.0")]
+[assembly: AssemblyInformationalVersion("0.2.34")]
 
 namespace MscCoop.Setup
 {
@@ -352,7 +353,7 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.33";
+        public const string Version = "0.2.34";
         private const string LoaderHash = "aa160136dac36771140ac3024b29411291367980b7ddfe639d7cb789535b39ef";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";
         private const string RuntimeDownloadEndpoint = "mods/BeerMPpublicrelease/download/";
@@ -1231,16 +1232,33 @@ namespace MscCoop.Setup
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
             string iconPath = Path.Combine(Path.GetDirectoryName(launcher), "SummerLink-icon-" + Version + ".ico");
-            CreateShortcut(Path.Combine(desktop, "MSC Coop.lnk"), launcher, iconPath);
-            string menu = Path.Combine(programs, "MSC Coop");
+            string desktopShortcut = Path.Combine(desktop, "SummerLink.lnk");
+            CreateShortcut(desktopShortcut, launcher, iconPath);
+            if (ShortcutTargetsLauncher(desktopShortcut, launcher))
+                RemoveLegacyShortcutIfOwned(Path.Combine(desktop, "MSC Coop.lnk"), launcher);
+
+            string menu = Path.Combine(programs, "SummerLink");
             Directory.CreateDirectory(menu);
-            CreateShortcut(Path.Combine(menu, "MSC Coop Launcher.lnk"), launcher, iconPath);
+            string startMenuShortcut = Path.Combine(menu, "SummerLink Launcher.lnk");
+            CreateShortcut(startMenuShortcut, launcher, iconPath);
+            if (ShortcutTargetsLauncher(startMenuShortcut, launcher))
+            {
+                string oldMenu = Path.Combine(programs, "MSC Coop");
+                RemoveLegacyShortcutIfOwned(Path.Combine(oldMenu, "MSC Coop Launcher.lnk"), launcher);
+                try
+                {
+                    if (Directory.Exists(oldMenu) && Directory.GetFileSystemEntries(oldMenu).Length == 0)
+                        Directory.Delete(oldMenu, false);
+                }
+                catch { }
+            }
         }
 
         private static void CreateShortcut(string link, string target, string iconPath)
         {
             try
             {
+                if (File.Exists(link) && !ShortcutTargetsLauncher(link, target)) return;
                 Type shellType = Type.GetTypeFromProgID("WScript.Shell");
                 if (shellType == null) return;
                 object shell = Activator.CreateInstance(shellType);
@@ -1248,9 +1266,45 @@ namespace MscCoop.Setup
                 Type type = sc.GetType();
                 type.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { target });
                 type.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(target) });
-                type.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "SummerLink Launcher" });
+                type.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { Path.GetFileNameWithoutExtension(link) });
                 type.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { iconPath + ",0" });
                 type.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, new object[0]);
+            }
+            catch { }
+        }
+
+        private static bool ShortcutTargetsLauncher(string link, string launcher)
+        {
+            object shell = null;
+            object shortcut = null;
+            try
+            {
+                if (!File.Exists(link)) return false;
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null) return false;
+                shell = Activator.CreateInstance(shellType);
+                shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod,
+                    null, shell, new object[] { link });
+                object value = shortcut.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty,
+                    null, shortcut, new object[0]);
+                string target = Convert.ToString(value);
+                return !String.IsNullOrEmpty(target) &&
+                    String.Equals(Path.GetFullPath(target), Path.GetFullPath(launcher), StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+            finally
+            {
+                try { if (shortcut != null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut); } catch { }
+                try { if (shell != null && Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell); } catch { }
+            }
+        }
+
+        private static void RemoveLegacyShortcutIfOwned(string link, string launcher)
+        {
+            try
+            {
+                if (ShortcutTargetsLauncher(link, launcher))
+                    File.Delete(link);
             }
             catch { }
         }
