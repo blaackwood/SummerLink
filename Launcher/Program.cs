@@ -21,9 +21,17 @@ namespace MscCoop.Launcher
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            LauncherForm form = new LauncherForm();
-            if (args.Length > 1 && (args[0] == "--snapshot" || args[0] == "--snapshot-create")) { if (args[0] == "--snapshot-create") form.ShowCreatePreview(); form.Snapshot(args[1]); return; }
-            Application.Run(form);
+            try
+            {
+                LauncherForm form = new LauncherForm();
+                if (args.Length > 1 && args[0] == "--snapshot") { form.Snapshot(args[1]); return; }
+                Application.Run(form);
+            }
+            catch (Exception ex)
+            {
+                try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "SummerLink-launcher-crash.txt"), ex.ToString()); } catch { }
+                MessageBox.Show(ex.ToString(), "SummerLink Launcher Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 
@@ -844,15 +852,15 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.20";
+        private const string Version = "0.2.21";
 
         private readonly string _root;
         private readonly string _inbox;
         private readonly string _statusPath;
         private readonly Timer _refreshTimer;
         private readonly Timer _fadeTimer;
-        private readonly TabButton[] _tabs = new TabButton[2];
-        private readonly List<Control>[] _pages = new List<Control>[] { new List<Control>(), new List<Control>() };
+        private readonly TabButton[] _tabs = new TabButton[3];
+        private readonly List<Control>[] _pages = new List<Control>[] { new List<Control>(), new List<Control>(), new List<Control>() };
         private CardPanel _lobbyCard;
         private CardPanel _statusCard;
         private Bitmap _backdrop;
@@ -867,6 +875,9 @@ namespace MscCoop.Launcher
         private FlatButton _joinButton;
         private FlatButton _languageButton;
         private TextBox _changelogText;
+        private ListBox _modsList;
+        private Label _modsInfo;
+        private readonly Dictionary<string, string> _modPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private bool _confirmFreshWorld;
         private bool _english = true;
         private string _languagePath;
@@ -940,6 +951,7 @@ namespace MscCoop.Launcher
         }
 
         public void ShowCreatePreview() { ShowCreateChoicePanel(true); }
+        public void ShowModsPreview() { SwitchTab(2); RefreshModsList(); }
         public void Snapshot(string path)
         {
             Opacity = 1;
@@ -962,7 +974,7 @@ namespace MscCoop.Launcher
 
         private void BuildInterface()
         {
-            string[] names = new string[] { T("JOGO", "GAME"), T("NOVIDADES", "NEWS") };
+            string[] names = new string[] { T("JOGO", "GAME"), T("NOVIDADES", "NEWS"), "MODS" };
             int x = 214;
             for (int i = 0; i < names.Length; i++)
             {
@@ -992,6 +1004,7 @@ namespace MscCoop.Launcher
 
             BuildGamePage();
             BuildChangelogPage();
+            BuildModsPage();
         }
 
         private void BuildGamePage()
@@ -1139,6 +1152,75 @@ namespace MscCoop.Launcher
             Controls.Add(status);
             _pages[0].Add(status);
             _statusCard = status;
+        }
+        private void BuildModsPage()
+        {
+            CardPanel card = new CardPanel();
+            card.Location = new Point(32, 122);
+            card.Size = new Size(976, 458);
+            card.FooterHeight = 0;
+            card.Content = delegate(Graphics g, Rectangle b)
+            {
+                Theme.Label(g, T("GERENCIADOR DE MODS", "MOD MANAGER"), Theme.F(28, FontStyle.Bold),
+                    new Rectangle(28, 18, 620, 38), Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                Theme.Label(g, T("Instale, desative e organize mods locais. O jogo precisa estar fechado para alterar arquivos.", "Install, disable and organize local mods. The game must be closed before changing files."),
+                    Theme.F(13, FontStyle.Regular), new Rectangle(30, 58, 900, 28), Theme.Muted,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                Theme.Label(g, T("MODS INSTALADOS", "INSTALLED MODS"), Theme.F(12, FontStyle.Bold),
+                    new Rectangle(30, 92, 560, 20), Theme.Gold, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                Theme.Label(g, T("AÇÕES", "ACTIONS"), Theme.F(12, FontStyle.Bold),
+                    new Rectangle(640, 92, 280, 20), Theme.Gold, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                Theme.Label(g, T("Instale somente mods de fontes confiáveis. Dependências podem exigir instalação separada.", "Install mods only from trusted sources. Dependencies may require separate installation."),
+                    Theme.F(11, FontStyle.Regular), new Rectangle(630, 382, 310, 48), Theme.Muted,
+                    TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+            };
+            Controls.Add(card);
+            _pages[2].Add(card);
+
+            _modsList = new ListBox();
+            _modsList.SetBounds(30, 118, 570, 292);
+            _modsList.BackColor = Color.FromArgb(13, 17, 24);
+            _modsList.ForeColor = Theme.Text;
+            _modsList.BorderStyle = BorderStyle.FixedSingle;
+            _modsList.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Pixel);
+            _modsList.IntegralHeight = false;
+            _modsList.SelectedIndexChanged += delegate { UpdateModSelectionInfo(); };
+            card.Controls.Add(_modsList);
+
+            _modsInfo = new Label();
+            _modsInfo.SetBounds(30, 416, 570, 28);
+            _modsInfo.ForeColor = Theme.Muted;
+            _modsInfo.BackColor = Color.Transparent;
+            _modsInfo.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Pixel);
+            _modsInfo.Text = T("Selecione um mod para ver as opções.", "Select a mod to see available actions.");
+            card.Controls.Add(_modsInfo);
+
+            FlatButton install = new FlatButton(T("INSTALAR MOD (.DLL)", "INSTALL MOD (.DLL)"), Theme.Play, Theme.PlayHot, 14);
+            install.SetBounds(630, 122, 310, 42);
+            install.Click += delegate { InstallModDll(); };
+            card.Controls.Add(install);
+
+            FlatButton toggle = new FlatButton(T("ATIVAR / DESATIVAR", "ENABLE / DISABLE"), Theme.Blue, Theme.BlueHot, 14);
+            toggle.SetBounds(630, 174, 310, 42);
+            toggle.Click += delegate { ToggleSelectedMod(); };
+            card.Controls.Add(toggle);
+
+            FlatButton remove = new FlatButton(T("REMOVER (FAZER BACKUP)", "REMOVE (BACK UP)"), Theme.Danger, Theme.DangerHot, 13);
+            remove.SetBounds(630, 226, 310, 42);
+            remove.Click += delegate { BackupSelectedMod(); };
+            card.Controls.Add(remove);
+
+            FlatButton folder = new FlatButton(T("ABRIR PASTA DE MODS", "OPEN MODS FOLDER"), Theme.Orange, Theme.OrangeHot, 14);
+            folder.SetBounds(630, 278, 310, 42);
+            folder.Click += delegate { OpenModsFolder(); };
+            card.Controls.Add(folder);
+
+            FlatButton refresh = new FlatButton(T("ATUALIZAR LISTA", "REFRESH LIST"), Theme.Blue, Theme.BlueHot, 14);
+            refresh.SetBounds(630, 330, 310, 42);
+            refresh.Click += delegate { RefreshModsList(); };
+            card.Controls.Add(refresh);
+
+            RefreshModsList();
         }
         private void BuildChangelogPage()
         {
@@ -1445,10 +1527,12 @@ namespace MscCoop.Launcher
             if (_languageButton != null) _languageButton.Text = _english ? "PT-BR" : "EN";
             if (_tabs[0] != null) _tabs[0].SetCaption(T("JOGO", "GAME"));
             if (_tabs[1] != null) _tabs[1].SetCaption(T("NOVIDADES", "NEWS"));
+            if (_tabs[2] != null) _tabs[2].SetCaption("MODS");
             TranslateControlTree(this);
             if (_createChoicePanel != null) _createChoicePanel.Invalidate();
             if (_changelogText != null && !String.IsNullOrWhiteSpace(_lastReleaseBody))
                 _changelogText.Text = SelectReleaseNotes(_lastReleaseBody);
+            RefreshModsList();
             Invalidate(true);
         }
 
@@ -1467,6 +1551,11 @@ namespace MscCoop.Launcher
                 else if (pt == "CONTINUAR MUNDO ATUAL" || pt == "CONTINUE CURRENT WORLD") c.Text = T("CONTINUAR MUNDO ATUAL", "CONTINUE CURRENT WORLD");
                 else if (pt == "CONFIRMAR E CRIAR" || pt == "CONFIRM & CREATE") c.Text = T("CONFIRMAR E CRIAR", "CONFIRM & CREATE");
                 else if (pt == "VOLTAR" || pt == "BACK") c.Text = T("VOLTAR", "BACK");
+                else if (pt == "INSTALAR MOD (.DLL)" || pt == "INSTALL MOD (.DLL)") c.Text = T("INSTALAR MOD (.DLL)", "INSTALL MOD (.DLL)");
+                else if (pt == "ATIVAR / DESATIVAR" || pt == "ENABLE / DISABLE") c.Text = T("ATIVAR / DESATIVAR", "ENABLE / DISABLE");
+                else if (pt == "REMOVER (FAZER BACKUP)" || pt == "REMOVE (BACK UP)") c.Text = T("REMOVER (FAZER BACKUP)", "REMOVE (BACK UP)");
+                else if (pt == "ABRIR PASTA DE MODS" || pt == "OPEN MODS FOLDER") c.Text = T("ABRIR PASTA DE MODS", "OPEN MODS FOLDER");
+                else if (pt == "ATUALIZAR LISTA" || pt == "REFRESH LIST") c.Text = T("ATUALIZAR LISTA", "REFRESH LIST");
                 TranslateControlTree(c);
             }
         }
@@ -1504,6 +1593,208 @@ namespace MscCoop.Launcher
             _confirmNewWorldButton.Visible = _confirmFreshWorld;
             _backCreateButton.Visible = _confirmFreshWorld;
             _createChoicePanel.Invalidate();
+        }
+        private string GetModsDirectory()
+        {
+            string game = _summerLinkRuntimeBootstrap.GameDirectory;
+            if (String.IsNullOrEmpty(game)) return null;
+            return Path.Combine(game, "Mods");
+        }
+
+        private bool EnsureGameClosedForModChanges()
+        {
+            if (!IsProcessRunning("mysummercar")) return true;
+            MessageBox.Show(this,
+                T("Feche o My Summer Car antes de instalar, desativar ou remover mods.", "Close My Summer Car before installing, disabling, or removing mods."),
+                T("Jogo em execução", "Game is running"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return false;
+        }
+
+        private void RefreshModsList()
+        {
+            if (_modsList == null) return;
+            _modsList.BeginUpdate();
+            _modsList.Items.Clear();
+            _modPaths.Clear();
+            string folder = GetModsDirectory();
+            if (String.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+            {
+                if (_modsInfo != null) _modsInfo.Text = T("Pasta Mods não encontrada. Faça a instalação inicial primeiro.", "Mods folder not found. Run the initial setup first.");
+                _modsList.EndUpdate();
+                return;
+            }
+            try
+            {
+                AddModFiles(Directory.GetFiles(folder, "*.dll", SearchOption.TopDirectoryOnly), false);
+                AddModFiles(Directory.GetFiles(folder, "*.dll.disabled", SearchOption.TopDirectoryOnly), true);
+                if (_modsList.Items.Count == 0)
+                {
+                    _modsList.Items.Add(T("Nenhum mod externo encontrado.", "No external mods found."));
+                    if (_modsInfo != null) _modsInfo.Text = T("Use INSTALAR MOD para adicionar um arquivo DLL confiável.", "Use INSTALL MOD to add a trusted DLL file.");
+                }
+                else if (_modsInfo != null)
+                    _modsInfo.Text = T("Mods externos encontrados: ", "External mods found: ") + _modsList.Items.Count.ToString();
+            }
+            catch (Exception ex)
+            {
+                if (_modsInfo != null) _modsInfo.Text = T("Falha ao ler a pasta Mods: ", "Could not read Mods folder: ") + ex.Message;
+            }
+            _modsList.EndUpdate();
+            UpdateModSelectionInfo();
+        }
+
+        private void AddModFiles(string[] files, bool disabled)
+        {
+            for (int i = 0; i < files.Length; i++)
+            {
+                string name = Path.GetFileName(files[i]);
+                if (String.Equals(name, "MscCoop.dll", StringComparison.OrdinalIgnoreCase) ||
+                    String.Equals(name, "MscCoop.Protocol.dll", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string label = disabled ? name + "  [" + T("DESATIVADO", "DISABLED") + "]" : name;
+                _modPaths[label] = files[i];
+                _modsList.Items.Add(label);
+            }
+        }
+
+        private string GetSelectedModPath()
+        {
+            if (_modsList == null || _modsList.SelectedItem == null) return null;
+            string label = Convert.ToString(_modsList.SelectedItem);
+            string path;
+            return _modPaths.TryGetValue(label, out path) ? path : null;
+        }
+
+        private void UpdateModSelectionInfo()
+        {
+            if (_modsInfo == null) return;
+            string path = GetSelectedModPath();
+            if (String.IsNullOrEmpty(path)) return;
+            FileInfo info = new FileInfo(path);
+            _modsInfo.Text = Path.GetFileName(path) + "  |  " + (info.Length / 1024L).ToString() + " KB";
+        }
+
+        private static bool IsProtectedModName(string name)
+        {
+            string[] protectedNames = new string[] {
+                "MscCoop.dll", "MscCoop.Protocol.dll", "MSCLoader.dll",
+                "MSCLoader.Preloader.dll", "WreckMP.dll", "WreckMP.Preloader.dll"
+            };
+            for (int i = 0; i < protectedNames.Length; i++)
+                if (String.Equals(name, protectedNames[i], StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        private void InstallModDll()
+        {
+            if (!EnsureGameClosedForModChanges()) return;
+            string folder = GetModsDirectory();
+            if (String.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+            {
+                MessageBox.Show(this, T("A pasta Mods não foi encontrada. Execute o instalador do SummerLink primeiro.", "The Mods folder was not found. Run the SummerLink setup first."),
+                    "SummerLink", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            using (OpenFileDialog dialog = new OpenFileDialog())
+            {
+                dialog.Title = T("Selecione o arquivo DLL do mod", "Select the mod DLL file");
+                dialog.Filter = "Mod DLL (*.dll)|*.dll";
+                dialog.Multiselect = false;
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                string name = Path.GetFileName(dialog.FileName);
+                if (IsProtectedModName(name))
+                {
+                    MessageBox.Show(this, T("Esse arquivo pertence ao SummerLink ou a um componente essencial e não pode ser substituído por esta tela.", "This file belongs to SummerLink or an essential component and cannot be replaced here."),
+                        "SummerLink", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                DialogResult trust = MessageBox.Show(this,
+                    T("Mods são códigos de terceiros. Instale apenas arquivos DLL de autores ou fontes em que você confia. Deseja continuar?", "Mods are third-party code. Only install DLL files from authors or sources you trust. Continue?"),
+                    T("Aviso de segurança", "Security warning"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (trust != DialogResult.Yes) return;
+                string target = Path.Combine(folder, name);
+                try
+                {
+                    if (File.Exists(target))
+                    {
+                        DialogResult overwrite = MessageBox.Show(this,
+                            T("Já existe um arquivo com esse nome. Deseja substituir? O anterior será guardado em backup.", "A file with this name already exists. Replace it? The previous file will be backed up."),
+                            T("Substituir mod", "Replace mod"), MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                        if (overwrite != DialogResult.Yes) return;
+                        BackupModFile(target);
+                    }
+                    File.Copy(dialog.FileName, target, true);
+                    RefreshModsList();
+                    MessageBox.Show(this, T("Mod instalado. Confira as dependências e a compatibilidade com a versão do jogo.", "Mod installed. Check its dependencies and compatibility with your game version."),
+                        "SummerLink", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, T("Não foi possível instalar o mod: ", "Could not install mod: ") + ex.Message,
+                        "SummerLink", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private void ToggleSelectedMod()
+        {
+            if (!EnsureGameClosedForModChanges()) return;
+            string path = GetSelectedModPath();
+            if (String.IsNullOrEmpty(path)) return;
+            try
+            {
+                string target = path.EndsWith(".dll.disabled", StringComparison.OrdinalIgnoreCase)
+                    ? path.Substring(0, path.Length - ".disabled".Length)
+                    : path + ".disabled";
+                if (File.Exists(target)) throw new IOException(T("Já existe um arquivo no destino.", "A file already exists at the destination."));
+                File.Move(path, target);
+                RefreshModsList();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, T("Não foi possível alterar o mod: ", "Could not change mod: ") + ex.Message,
+                    "SummerLink", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void BackupModFile(string path)
+        {
+            string backupRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Path.Combine("MSC-Coop", Path.Combine("ModBackups", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"))));
+            Directory.CreateDirectory(backupRoot);
+            string destination = Path.Combine(backupRoot, Path.GetFileName(path));
+            int suffix = 1;
+            while (File.Exists(destination))
+            {
+                destination = Path.Combine(backupRoot, Path.GetFileNameWithoutExtension(path) + "-" + suffix.ToString() + Path.GetExtension(path));
+                suffix++;
+            }
+            File.Move(path, destination);
+        }
+
+        private void BackupSelectedMod()
+        {
+            if (!EnsureGameClosedForModChanges()) return;
+            string path = GetSelectedModPath();
+            if (String.IsNullOrEmpty(path)) return;
+            DialogResult answer = MessageBox.Show(this,
+                T("O arquivo DLL será movido para um backup em AppData. Os arquivos de configuração e dependências não serão apagados. Continuar?", "The DLL will be moved to an AppData backup. Configuration files and dependencies will not be deleted. Continue?"),
+                T("Remover mod", "Remove mod"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (answer != DialogResult.Yes) return;
+            try { BackupModFile(path); RefreshModsList(); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "SummerLink", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        private void OpenModsFolder()
+        {
+            string folder = GetModsDirectory();
+            if (String.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+            {
+                MessageBox.Show(this, T("A pasta Mods não foi encontrada.", "Mods folder was not found."),
+                    "SummerLink", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            Process.Start("explorer.exe", "\"" + folder + "\"");
         }
         private void JoinSummerLinkLobby()
         {

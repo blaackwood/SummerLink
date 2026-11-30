@@ -92,7 +92,7 @@ More detail lives in [Docs](Docs):
 - [Game component map](Docs/Game-Component-Map.md)
 - [Steam integration](Docs/Steam-integration.md)
 - [Launcher UX (0.2.19)](Docs/Launcher-UX-0.2.19.md)
-- Release notes: [v0.2.19](Docs/Release-notes-v0.2.19.md) · [v0.2.20](Docs/Release-notes-v0.2.20.md)
+- Release notes: [v0.2.19](Docs/Release-notes-v0.2.19.md) · [v0.2.20](Docs/Release-notes-v0.2.20.md) · [v0.2.21](Docs/Release-notes-v0.2.21.md)
 
 ## 🤝 Third-party components
 

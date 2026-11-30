@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="assets/banner.svg" alt="SummerLink - multiplayer da comunidade para My Summer Car" width="100%">
 </p>
 
@@ -92,7 +92,7 @@ Mais detalhes estão em [`Docs/`](Docs) (em inglês):
 - [Mapa de componentes do jogo](Docs/Game-Component-Map.md)
 - [Integração com o Steam](Docs/Steam-integration.md)
 - [UX do launcher (0.2.19)](Docs/Launcher-UX-0.2.19.md)
-- Notas de versão: [v0.2.19](Docs/Release-notes-v0.2.19.md) · [v0.2.20](Docs/Release-notes-v0.2.20.md)
+- Notas de versão: [v0.2.19](Docs/Release-notes-v0.2.19.md) · [v0.2.20](Docs/Release-notes-v0.2.20.md) · [v0.2.21](Docs/Release-notes-v0.2.21.md)
 
 ## 🤝 Componentes de terceiros
 
