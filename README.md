@@ -36,8 +36,9 @@ No third-party game or runtime binaries are vendored in this source repository. 
 
 ## Releases and automatic updates
 
-GitHub Releases will be used for versioned public builds. Launcher-side update delivery is a separate implementation task and should not be considered active until a release has been published and the updater has been tested end-to-end.
+GitHub Releases will be used for versioned public builds. The launcher checks the latest GitHub Release and offers an update when a newer version is available. The update ZIP contains only MscCoop.dll, MscCoop.Protocol.dll, and the launcher, plus a SHA-256 manifest. A separate elevated helper verifies the manifest, waits for the launcher to exit, refuses to update while My Summer Car is running, backs up the three target files for rollback, and then applies the update. WreckMP, MSCLoader, Steam, and game files are never included in the update ZIP. New installations receive the helper through the setup installer. The first public update is published as a beta release; the feature should remain considered beta until it has been exercised on multiple PCs.
 
 ## Contributions and licensing
 
 No open-source license has been granted yet. Unless a license file is added, the source is publicly viewable but reuse, redistribution, and modification are not automatically permitted. Third-party components remain subject to their own licenses.
+

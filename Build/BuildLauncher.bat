@@ -16,6 +16,10 @@ if not exist "%OUT%" mkdir "%OUT%"
 if errorlevel 1 exit /b 1
 copy /Y "%ROOT%\Launcher\Changelog.txt" "%OUT%\Changelog.txt" >nul
 if errorlevel 1 exit /b 1
+"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:"%OUT%\SummerLinkUpdater.exe" /reference:System.dll /reference:System.Core.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Windows.Forms.dll "%ROOT%\Launcher\SummerLinkUpdater.cs"
+if errorlevel 1 exit /b 1
+copy /Y "%OUT%\SummerLinkUpdater.exe" "%ROOT%\Launcher\SummerLinkUpdater.exe" >nul
+if errorlevel 1 exit /b 1
 copy /Y "%OUT%\MSC-Coop-Launcher.exe" "%ROOT%\Launcher\MSC-Coop-Launcher.exe" >nul
 if errorlevel 1 exit /b 1
 echo.

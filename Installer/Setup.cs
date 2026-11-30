@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -12,8 +12,8 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyVersion("0.2.15.0")]
-[assembly: AssemblyFileVersion("0.2.15.0")]
+[assembly: AssemblyVersion("0.2.17.0")]
+[assembly: AssemblyFileVersion("0.2.17.0")]
 
 namespace MscCoop.Setup
 {
@@ -265,7 +265,7 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.15-dev";
+        public const string Version = "0.2.17-dev";
         private const string LoaderUrl = "https://github.com/piotrulos/MSCModLoader/releases/download/v1.4.2/MSCLoader.zip";
         private const string LoaderHash = "1ee948c0ccb83bf54f1fae775cc000cc78c77bbf108eb6ced52b1f43e9418ae5";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";
@@ -361,7 +361,7 @@ namespace MscCoop.Setup
             string work = Path.Combine(Path.GetTempPath(), "MSC-Coop-Setup-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(work);
             string backup = test ? Path.Combine(work, "backup-test") :
-                Path.Combine(local, Path.Combine("MSC-Coop", Path.Combine("Backups", "Pre-0.2.15-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"))));
+                Path.Combine(local, Path.Combine("MSC-Coop", Path.Combine("Backups", "Pre-0.2.17-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"))));
             Directory.CreateDirectory(backup);
 
             try
@@ -458,6 +458,7 @@ namespace MscCoop.Setup
                 CopyResource("MscCoop.Protocol.dll", Path.Combine(mods, Path.Combine("References", "MscCoop.Protocol.dll")), game, backup);
                 SetDoorstopConfig(game, backup, savedSkipIntro, savedSkipConfig);
                 InstallLauncher(appDir, test);
+                InstallUpdater(appDir);
                 WriteNotices(appDir, runtimeVersion);
                 VerifyInstallation(game);
                 if (test &&
@@ -925,6 +926,19 @@ namespace MscCoop.Setup
             }
         }
 
+        private static void InstallUpdater(string appDir)
+        {
+            string target = Path.Combine(appDir, "SummerLinkUpdater.exe");
+            using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream("SummerLinkUpdater.exe"))
+            {
+                if (input == null) throw new InvalidOperationException("Auxiliar de atualizacao nao encontrado dentro do instalador.");
+                string temp = target + ".new";
+                using (FileStream output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                    input.CopyTo(output);
+                if (File.Exists(target)) File.Delete(target);
+                File.Move(temp, target);
+            }
+        }
         private static void CopyLoaderLicense(string loaderRoot, string appDir)
         {
             string source = Path.Combine(loaderRoot, "License.txt");
@@ -1004,3 +1018,5 @@ namespace MscCoop.Setup
         public static void WriteLog(string text) { Log(text); }
     }
 }
+
+

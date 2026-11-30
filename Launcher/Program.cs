@@ -1,10 +1,13 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.IO;
+using System.Net;
+using System.Web.Script.Serialization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
@@ -833,7 +836,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.16-dev";
+        private const string Version = "0.2.17";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -930,6 +933,7 @@ namespace MscCoop.Launcher
         {
             base.OnShown(e);
             _fadeTimer.Start();
+            CheckForSummerLinkUpdates();
         }
 
         private void BuildInterface()
@@ -1097,6 +1101,90 @@ namespace MscCoop.Launcher
             card.Controls.Add(text);
         }
 
+        private void CheckForSummerLinkUpdates()
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+                    HttpWebRequest request = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/blaackwood/SummerLink/releases/latest");
+                    request.UserAgent = "SummerLink-Launcher";
+                    request.Timeout = 15000;
+                    string json;
+                    using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                    using (StreamReader reader = new StreamReader(response.GetResponseStream()))
+                        json = reader.ReadToEnd();
+                    JavaScriptSerializer serializer = new JavaScriptSerializer();
+                    Dictionary<string, object> release = serializer.Deserialize<Dictionary<string, object>>(json);
+                    string tag = Convert.ToString(release["tag_name"]).Trim();
+                    string remoteVersion = tag.TrimStart('v', 'V');
+                    Version latest, current;
+                    if (!System.Version.TryParse(remoteVersion, out latest) || !System.Version.TryParse(Version.Split('-')[0], out current) || latest <= current)
+                        return;
+                    IEnumerable assets = release["assets"] as IEnumerable;
+                    string download = null;
+                    if (assets != null)
+                    {
+                        foreach (object assetItem in assets)
+                        {
+                            Dictionary<string, object> asset = assetItem as Dictionary<string, object>;
+                            if (asset != null && String.Equals(Convert.ToString(asset["name"]), "SummerLink-update.zip", StringComparison.OrdinalIgnoreCase))
+                                download = Convert.ToString(asset["browser_download_url"]);
+                        }
+                    }
+                    if (String.IsNullOrEmpty(download)) return;
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        if (IsDisposed || IsProcessRunning("mysummercar")) return;
+                        DialogResult answer = MessageBox.Show(this,
+                            "Uma nova versao do SummerLink (" + tag + ") esta disponivel." + Environment.NewLine +
+                            "Deseja baixar e instalar agora? O jogo precisa estar fechado.",
+                            "Atualizacao do SummerLink", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                        if (answer != DialogResult.Yes) return;
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                        {
+                            try
+                            {
+                                string helper = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SummerLinkUpdater.exe");
+                                if (!File.Exists(helper)) throw new FileNotFoundException("Auxiliar de atualizacao ausente. Reinstale o SummerLink usando o instalador mais recente.", helper);
+                                string zip = Path.Combine(Path.GetTempPath(), "SummerLink-update-" + Guid.NewGuid().ToString("N") + ".zip");
+                                using (WebClient client = new WebClient())
+                                {
+                                    client.Headers.Add("User-Agent", "SummerLink-Launcher");
+                                    client.DownloadFile(download, zip);
+                                }
+                                string game = _summerLinkRuntimeBootstrap.GameDirectory;
+                                if (String.IsNullOrEmpty(game) || !Directory.Exists(game))
+                                    throw new InvalidOperationException("Nao foi possivel localizar a pasta do My Summer Car.");
+                                ProcessStartInfo start = new ProcessStartInfo();
+                                start.FileName = helper;
+                                start.Arguments = "--apply " + Quote(zip) + " " + Quote(game) + " " +
+                                    Quote(Application.ExecutablePath) + " " + Process.GetCurrentProcess().Id.ToString();
+                                start.UseShellExecute = true;
+                                start.Verb = "runas";
+                                Process.Start(start);
+                                BeginInvoke((MethodInvoker)delegate { Close(); });
+                            }
+                            catch (Exception ex)
+                            {
+                                try { BeginInvoke((MethodInvoker)delegate {
+                                    if (!IsDisposed) MessageBox.Show(this, "Nao foi possivel atualizar o SummerLink:" + Environment.NewLine + ex.Message,
+                                        "Atualizacao", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                }); } catch { }
+                            }
+                        });
+                    });
+                }
+                catch (WebException ex)
+                {
+                    System.Diagnostics.Debug.WriteLine("SummerLink update check: " + ex.Message);
+                }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("SummerLink update check: " + ex.Message); }
+            });
+        }
+
+        private static string Quote(string value) { return "\"" + (value ?? String.Empty).Replace("\"", "\\\"") + "\""; }
         private string ReadChangelog()
         {
             string[] candidates = new string[] {
@@ -1229,7 +1317,7 @@ namespace MscCoop.Launcher
             }
 
             // build tag (top right, under the window buttons)
-            Theme.Label(g, "BUILD DE DESENVOLVIMENTO  " + Version, Theme.F(13, FontStyle.Bold), new Rectangle(W - 360, 58, 328, 22),
+            Theme.Label(g, "SUMMERLINK BETA  " + Version, Theme.F(13, FontStyle.Bold), new Rectangle(W - 360, 58, 328, 22),
                 Theme.Gold, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
 
             // footer
@@ -1526,6 +1614,14 @@ namespace MscCoop.Launcher
         }
     }
 }
+
+
+
+
+
+
+
+
 
 
 
