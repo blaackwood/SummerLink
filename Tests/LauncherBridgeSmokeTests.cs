@@ -48,6 +48,18 @@ internal static class LauncherBridgeSmokeTests
                 !newWorld && playerLimit == 8, "continue-world lobby command carries its selected player limit");
             Assert(LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY_NEW|5", out newWorld, out playerLimit) &&
                 newWorld && playerLimit == 5, "new-world lobby command carries its selected player limit");
+            string inGameMenuCommand = LauncherBridge.BuildCreateLobbyCommand(12);
+            Assert(inGameMenuCommand == "CREATE_SUMMERLINK_LOBBY|12",
+                "in-game menu selection builds a lobby command with the chosen player limit");
+            Assert(LauncherBridge.TryParseCreateLobbyCommand(inGameMenuCommand, out newWorld, out playerLimit) &&
+                !newWorld && playerLimit == 12, "in-game menu player limit reaches the lobby command parser");
+            Assert(LauncherBridge.BuildCreateLobbyCommand(2) == "CREATE_SUMMERLINK_LOBBY|2" &&
+                LauncherBridge.BuildCreateLobbyCommand(200) == "CREATE_SUMMERLINK_LOBBY|200",
+                "in-game menu command builder supports both player-limit boundaries");
+            bool invalidPlayerLimitRejected = false;
+            try { LauncherBridge.BuildCreateLobbyCommand(201); }
+            catch (ArgumentOutOfRangeException) { invalidPlayerLimitRejected = true; }
+            Assert(invalidPlayerLimitRejected, "in-game menu command builder rejects out-of-range player limits");
             Assert(!LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY|1", out newWorld, out playerLimit),
                 "lobby player limit below Steam minimum is rejected");
             Assert(!LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY|201", out newWorld, out playerLimit),

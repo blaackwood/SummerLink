@@ -30,6 +30,7 @@ namespace MscCoop.Plugin
         private GUIStyle _gridButton;
         private GUIStyle _gridActive;
         private GUIStyle _small;
+        private GUIStyle _playerLimitValue;
         private GUIStyle _heading;
         private GUIStyle _codeField;
         private GUIStyle _codeDisplay;
@@ -38,8 +39,10 @@ namespace MscCoop.Plugin
         private Texture2D _hover;
         private bool _ready;
         private string _feedback = String.Empty;
+        private int _lobbyPlayerLimit = 4;
 
         public bool Visible { get; set; }
+        public int SelectedLobbyPlayerLimit { get { return _lobbyPlayerLimit; } }
 
         public InGameMenu() { Visible = true; }
         private bool _skinsOpen;
@@ -137,7 +140,7 @@ namespace MscCoop.Plugin
 
         public void DrawSummerLink(
             bool inLobby, bool connected, string lobbyCode, string status,
-            string selectedSkin, Action playGame, Action createLobby,
+            string selectedSkin, Action playGame, Action<int> createLobby,
             Action<string> joinLobby, Action quitGame)
         {
             if (!Visible) return;
@@ -202,7 +205,8 @@ namespace MscCoop.Plugin
                 {
                     labels = new string[] { "PLAY", "CREATE LOBBY", "JOIN WITH CODE", "QUIT" };
                     actions = new Action[] {
-                        playGame, createLobby,
+                        playGame,
+                        delegate { if (createLobby != null) createLobby(_lobbyPlayerLimit); },
                         delegate { _page = Page.SummerLinkJoin; _joinCode = String.Empty; _feedback = String.Empty; },
                         quitGame
                     };
@@ -221,9 +225,27 @@ namespace MscCoop.Plugin
                 }
                 GUI.matrix = Matrix4x4.identity;
 
+                float infoY = topY + labels.Length * (itemH + gap) + 4f * sx;
+                if (!inLobby)
+                {
+                    float rowH = 27f * sx;
+                    float stepW = 29f * sx;
+                    float valueW = 44f * sx;
+                    float controlsX = rightX + itemW - (stepW * 2f) - valueW - 8f * sx;
+                    GUI.Label(new Rect(rightX, infoY, itemW * 0.46f, rowH),
+                        "PLAYERS (INCL. HOST)", _small);
+                    if (GUI.Button(new Rect(controlsX, infoY, stepW, rowH), "-", _gridButton))
+                        _lobbyPlayerLimit = Math.Max(2, _lobbyPlayerLimit - 1);
+                    GUI.Label(new Rect(controlsX + stepW + 2f * sx, infoY, valueW, rowH),
+                        _lobbyPlayerLimit.ToString(CultureInfo.InvariantCulture), _playerLimitValue);
+                    if (GUI.Button(new Rect(controlsX + stepW + valueW + 4f * sx,
+                        infoY, stepW, rowH), "+", _gridButton))
+                        _lobbyPlayerLimit = Math.Min(200, _lobbyPlayerLimit + 1);
+                    infoY += rowH + 3f * sx;
+                }
+
                 if (inLobby && !String.IsNullOrEmpty(lobbyCode))
                 {
-                    float infoY = topY + labels.Length * (itemH + gap) + 4f * sx;
                     GUI.Label(new Rect(rightX, infoY, itemW, 18f * sx),
                         "LOBBY CODE", _small);
                     GUI.Label(new Rect(rightX, infoY + 17f * sx, itemW, 34f * sx),
@@ -233,8 +255,8 @@ namespace MscCoop.Plugin
                 }
                 else if (!String.IsNullOrEmpty(status))
                 {
-                    GUI.Label(new Rect(rightX, topY + labels.Length * (itemH + gap) + 4f * sx,
-                        itemW, 24f * sx), FormatSummerLinkStatus(status), _small);
+                    GUI.Label(new Rect(rightX, infoY, itemW, 24f * sx),
+                        FormatSummerLinkStatus(status), _small);
                 }
             }
 
@@ -253,7 +275,8 @@ namespace MscCoop.Plugin
                 return "CONNECTING TO LOBBY SERVICE...";
             if (status.IndexOf("Preparando a entrada na sala", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "JOINING LOBBY...";
-            if (status.IndexOf("Sala solicitada", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (status.IndexOf("Sala solicitada", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                status.IndexOf("Sala para ate", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "LOBBY REQUESTED. WAITING FOR STEAM...";
             if (status.IndexOf("Solicitacao enviada", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "REQUEST SENT. WAITING FOR LOBBY...";
@@ -366,6 +389,9 @@ namespace MscCoop.Plugin
             _small.fontStyle = FontStyle.Bold;
             _small.normal.textColor = new Color(0.90f, 0.91f, 0.88f, 0.95f);
             _small.wordWrap = true;
+            _playerLimitValue = new GUIStyle(_small);
+            _playerLimitValue.alignment = TextAnchor.MiddleCenter;
+            _playerLimitValue.normal.textColor = new Color(1f, 0.91f, 0.04f, 1f);
 
             _heading = MakeTextStyle(22, Color.white);
             _codeField = new GUIStyle(GUI.skin.textField);

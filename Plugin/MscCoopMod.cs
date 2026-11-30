@@ -1265,7 +1265,10 @@ namespace MscCoop.Plugin
                             _inLobby, _connected, lobbyCode, _summerLinkCommandStatus,
                             _launcherBridge != null ? _launcherBridge.SelectedSkin : "classic",
                             ShowOriginalGameMenu,
-                            delegate { HandleSummerLinkLauncherCommand("CREATE_SUMMERLINK_LOBBY"); },
+                            delegate(int playerLimit)
+                            {
+                                HandleSummerLinkLauncherCommand(LauncherBridge.BuildCreateLobbyCommand(playerLimit));
+                            },
                             delegate(string code) { HandleSummerLinkLauncherCommand("JOIN_SUMMERLINK|" + code); },
                             QuitGame);
                     }

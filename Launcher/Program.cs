@@ -17,8 +17,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("SummerLink multiplayer launcher for My Summer Car")]
 [assembly: AssemblyCompany("SummerLink Project")]
 [assembly: AssemblyProduct("SummerLink")]
-[assembly: AssemblyVersion("0.2.35.0")]
-[assembly: AssemblyFileVersion("0.2.35.0")]
+[assembly: AssemblyVersion("0.2.36.0")]
+[assembly: AssemblyFileVersion("0.2.36.0")]
 
 namespace MscCoop.Launcher
 {
@@ -860,7 +860,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.35";
+        private const string Version = "0.2.36";
 
         private readonly string _root;
         private readonly string _inbox;

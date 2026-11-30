@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Globalization;
 
 namespace MscCoop.Plugin
 {
@@ -19,6 +20,13 @@ namespace MscCoop.Plugin
         public string SelectedSkin { get; private set; }
 
         public const int DefaultLobbyPlayerLimit = 4;
+
+        public static string BuildCreateLobbyCommand(int playerLimit)
+        {
+            if (playerLimit < 2 || playerLimit > 200)
+                throw new ArgumentOutOfRangeException("playerLimit", "Lobby limit must be between 2 and 200.");
+            return "CREATE_SUMMERLINK_LOBBY|" + playerLimit.ToString(CultureInfo.InvariantCulture);
+        }
 
         public static bool TryParseCreateLobbyCommand(string command, out bool newWorld, out int playerLimit)
         {

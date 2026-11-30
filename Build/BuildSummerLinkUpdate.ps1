@@ -66,8 +66,8 @@ try {
     $launcherAssembly = [Reflection.Assembly]::LoadFile($launcher)
     $launcherType = $launcherAssembly.GetType('MscCoop.Launcher.LauncherForm', $true)
     $versionField = $launcherType.GetField('Version', [Reflection.BindingFlags]'Static,NonPublic')
-    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.35') {
-        throw 'Update launcher version is not 0.2.35.'
+    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.36') {
+        throw 'Update launcher version is not 0.2.36.'
     }
 
     $modSourcePath = Join-Path $root 'Plugin\MscCoopMod.cs'
@@ -81,12 +81,27 @@ try {
     }
     Write-Output 'F8_DIAGNOSTICS_HOTKEY_DISABLED=PASS'
 
+    $menuSourcePath = Join-Path $root 'Plugin\InGameMenu.cs'
+    if (-not (Test-Path -LiteralPath $menuSourcePath -PathType Leaf)) { throw 'In-game multiplayer menu source is missing.' }
+    $menuSource = Get-Content -LiteralPath $menuSourcePath -Raw
+    if ($menuSource -notmatch 'private int _lobbyPlayerLimit\s*=\s*4;' -or
+        $menuSource -notmatch 'Action<int> createLobby' -or
+        $menuSource -notmatch '"PLAYERS \(INCL\. HOST\)"' -or
+        $menuSource -notmatch '_lobbyPlayerLimit\s*=\s*Math\.Max\(2,' -or
+        $menuSource -notmatch '_lobbyPlayerLimit\s*=\s*Math\.Min\(200,') {
+        throw 'The in-game menu player-limit selector is missing or incomplete.'
+    }
+    if ($modSource -notmatch 'LauncherBridge\.BuildCreateLobbyCommand\(playerLimit\)') {
+        throw 'The in-game menu player limit is not forwarded to the lobby creation command.'
+    }
+    Write-Output 'IN_GAME_MENU_PLAYER_LIMIT=PASS (2-200 selector connected to lobby creation)'
+
     $cleanupMethod = $launcherType.GetMethod('CleanupObsoleteApplicationIcons', [Reflection.BindingFlags]'Static,NonPublic')
     if ($null -eq $cleanupMethod) { throw 'Launcher icon cleanup method is missing.' }
     $cleanupTestRoot = Join-Path $env:TEMP ('SummerLink-IconCleanupTest-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $cleanupTestRoot -Force | Out-Null
     try {
-        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.35.ico'
+        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.36.ico'
         $oldTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.34.ico'
         $abandonedTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.33.ico.new'
         $unrelatedTestFile = Join-Path $cleanupTestRoot 'keep-me.txt'
@@ -132,7 +147,7 @@ try {
 
         [object[]]$migrationArguments = @(
             [string]$legacyShortcut, [string]$newShortcut, [string]$testLauncher,
-            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.35.ico'), [string]'SummerLink Launcher'
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.36.ico'), [string]'SummerLink Launcher'
         )
         $migrated = [bool]$migrationMethod.Invoke($null, $migrationArguments)
         if (-not $migrated) { throw 'Shortcut migration returned failure.' }
@@ -167,7 +182,7 @@ try {
 
         [object[]]$conflictArguments = @(
             [string]$conflictLegacy, [string]$conflictCurrent, [string]$testLauncher,
-            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.35.ico'), [string]'SummerLink Launcher'
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.36.ico'), [string]'SummerLink Launcher'
         )
         $conflictResult = [bool]$migrationMethod.Invoke($null, $conflictArguments)
         if ($conflictResult) { throw 'Migration overwrote an unrelated shortcut using the new name.' }
@@ -176,7 +191,7 @@ try {
         $missingCurrent = Join-Path $newShortcutFolder 'user-deleted-SummerLink.lnk'
         [object[]]$missingArguments = @(
             [string]$missingLegacy, [string]$missingCurrent, [string]$testLauncher,
-            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.35.ico'), [string]'SummerLink Launcher'
+            [string](Join-Path $migrationTestRoot 'SummerLink-icon-0.2.36.ico'), [string]'SummerLink Launcher'
         )
         $missingResult = [bool]$migrationMethod.Invoke($null, $missingArguments)
         if (-not $missingResult -or (Test-Path -LiteralPath $missingCurrent)) {

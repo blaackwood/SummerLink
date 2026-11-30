@@ -1,4 +1,18 @@
-﻿## SummerLink 0.2.35 Beta
+﻿## SummerLink 0.2.36 Beta
+
+### EN
+- Added a player-count selector directly to the in-game SummerLink main menu.
+- Choose 2–200 players (including the host) with the minus/plus controls; the default is 4.
+- The selected count is forwarded to WreckMP when CREATE LOBBY is pressed.
+
+### PT-BR
+- Adicionado um seletor de quantidade de jogadores diretamente ao menu principal do SummerLink dentro do jogo.
+- Escolha de 2 a 200 jogadores (incluindo o anfitrião) pelos botões de menos/mais; o padrão é 4.
+- A quantidade selecionada é enviada ao WreckMP ao clicar em CREATE LOBBY.
+
+---
+
+## SummerLink 0.2.35 Beta
 
 ### EN
 - Disabled the legacy F8 diagnostics window hotkey. The unused diagnostics panel can no longer open during gameplay.
