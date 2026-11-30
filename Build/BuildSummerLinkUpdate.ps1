@@ -66,9 +66,19 @@ try {
     $launcherAssembly = [Reflection.Assembly]::LoadFile($launcher)
     $launcherType = $launcherAssembly.GetType('MscCoop.Launcher.LauncherForm', $true)
     $versionField = $launcherType.GetField('Version', [Reflection.BindingFlags]'Static,NonPublic')
-    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.30') {
-        throw 'Update launcher version is not 0.2.30.'
+    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.31') {
+        throw 'Update launcher version is not 0.2.31.'
     }
+    $iconResource = $launcherAssembly.GetManifestResourceStream('SummerLink-icon.ico')
+    if ($null -eq $iconResource) { throw 'Versioned launcher icon resource is missing.' }
+    try {
+        $iconMemory = New-Object System.IO.MemoryStream
+        $iconResource.CopyTo($iconMemory)
+        $embeddedIconHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($iconMemory.ToArray())).Replace('-', '').ToLowerInvariant()
+        $sourceIconHash = (Get-FileHash (Join-Path $root 'Launcher\SummerLink-icon.ico') -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($embeddedIconHash -ne $sourceIconHash) { throw 'Launcher icon resource differs from the current transparent ICO.' }
+    }
+    finally { $iconResource.Dispose(); if ($iconMemory) { $iconMemory.Dispose() } }
 
     $verify = Start-Process -FilePath $updater -ArgumentList @('--verify', ('"' + $zipPath + '"')) -Wait -PassThru -NoNewWindow
     if ($verify.ExitCode -ne 0) {

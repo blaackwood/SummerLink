@@ -34,7 +34,7 @@ internal static class RunSetupSelfTest
         });
         if (allowed.AllowAutoRedirect)
             throw new InvalidOperationException("Automatic redirects were not disabled.");
-        if (!String.Equals(allowed.UserAgent, "SummerLink-Setup/0.2.30", StringComparison.Ordinal))
+        if (!String.Equals(allowed.UserAgent, "SummerLink-Setup/0.2.31", StringComparison.Ordinal))
             throw new InvalidOperationException("Installer User-Agent version mismatch.");
 
         ExpectRejected(requestMethod, "http://maceeiko.dev:2443/mods/ver?modid=BeerMPpublicrelease");
@@ -52,7 +52,7 @@ internal static class RunSetupSelfTest
             throw new InvalidOperationException("Missing installer publisher/project metadata.");
         if (!String.Equals(info.ProductName, "SummerLink", StringComparison.Ordinal))
             throw new InvalidOperationException("Missing installer product metadata.");
-        if (!String.Equals(info.FileVersion, "0.2.30.0", StringComparison.Ordinal))
+        if (!String.Equals(info.FileVersion, "0.2.31.0", StringComparison.Ordinal))
             throw new InvalidOperationException("Installer file version mismatch.");
         Console.WriteLine("FILE_METADATA=PASS");
     }
@@ -154,6 +154,46 @@ internal static class RunSetupSelfTest
         Console.WriteLine("LEGACY_DOORSTOP3_EXCLUDED=PASS");
     }
 
+    private static void TestInstalledLauncherIcon(string appDir, Assembly installer)
+    {
+        string iconPath = Path.Combine(appDir, "SummerLink-icon-0.2.31.ico");
+        if (!File.Exists(iconPath))
+            throw new InvalidOperationException("Versioned launcher icon was not installed.");
+
+        using (Stream embedded = installer.GetManifestResourceStream("SummerLink-icon.ico"))
+        {
+            if (embedded == null)
+                throw new InvalidOperationException("Installer embedded launcher icon is missing.");
+            using (MemoryStream memory = new MemoryStream())
+            {
+                embedded.CopyTo(memory);
+                string expected = Sha256Bytes(memory.ToArray());
+                string actual = Sha256File(iconPath);
+                if (!String.Equals(expected, actual, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Installed launcher icon differs from the installer resource.");
+            }
+        }
+
+        byte[] header = File.ReadAllBytes(iconPath);
+        if (header.Length < 6 || BitConverter.ToUInt16(header, 0) != 0 ||
+            BitConverter.ToUInt16(header, 2) != 1 || BitConverter.ToUInt16(header, 4) == 0)
+            throw new InvalidOperationException("Installed launcher icon is not a valid ICO file.");
+        Console.WriteLine("VERSIONED_LAUNCHER_ICON_INSTALLED=PASS");
+        Console.WriteLine("LAUNCHER_ICON_RESOURCE_MATCH=PASS");
+    }
+
+    private static string Sha256Bytes(byte[] bytes)
+    {
+        using (SHA256 sha = SHA256.Create())
+        {
+            byte[] hash = sha.ComputeHash(bytes);
+            StringBuilder value = new StringBuilder(hash.Length * 2);
+            for (int i = 0; i < hash.Length; i++)
+                value.Append(hash[i].ToString("x2"));
+            return value.ToString();
+        }
+    }
+
     private static int Main(string[] args)
     {
         if (args == null || (args.Length != 1 && args.Length != 2) ||
@@ -185,6 +225,7 @@ internal static class RunSetupSelfTest
             TestInstalledRuntimeFiles(sandbox);
 
             string appDir = Path.Combine(sandbox, "MSC-Coop-App");
+            TestInstalledLauncherIcon(appDir, installer);
             string logPath = Path.Combine(appDir, "selftest.log");
             if (!File.Exists(logPath)) throw new InvalidOperationException("Self-test log was not created.");
             string log = File.ReadAllText(logPath);

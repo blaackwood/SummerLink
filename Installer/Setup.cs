@@ -18,9 +18,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("SummerLink")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 SummerLink contributors.")]
 [assembly: AssemblyTrademark("SummerLink")]
-[assembly: AssemblyVersion("0.2.30.0")]
-[assembly: AssemblyFileVersion("0.2.30.0")]
-[assembly: AssemblyInformationalVersion("0.2.30")]
+[assembly: AssemblyVersion("0.2.31.0")]
+[assembly: AssemblyFileVersion("0.2.31.0")]
+[assembly: AssemblyInformationalVersion("0.2.31")]
 
 namespace MscCoop.Setup
 {
@@ -352,7 +352,7 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.30";
+        public const string Version = "0.2.31";
         private const string LoaderHash = "aa160136dac36771140ac3024b29411291367980b7ddfe639d7cb789535b39ef";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";
         private const string RuntimeDownloadEndpoint = "mods/BeerMPpublicrelease/download/";
@@ -557,6 +557,7 @@ namespace MscCoop.Setup
                 CopyResource("MscCoop.Protocol.dll", Path.Combine(mods, Path.Combine("References", "MscCoop.Protocol.dll")), game, backup);
                 SetDoorstopConfig(game, backup, savedSkipIntro, savedSkipConfig);
                 InstallLauncher(appDir, test);
+                InstallLauncherIcon(appDir);
                 InstallUpdater(appDir);
                 WriteNotices(appDir, runtimeVersion);
                 VerifyInstallation(game);
@@ -1182,6 +1183,17 @@ namespace MscCoop.Setup
             }
         }
 
+        private static void InstallLauncherIcon(string appDir)
+        {
+            string target = Path.Combine(appDir, "SummerLink-icon-" + Version + ".ico");
+            using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream("SummerLink-icon.ico"))
+            {
+                if (input == null) throw new InvalidOperationException("Icone do launcher nao encontrado dentro do instalador.");
+                using (FileStream output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
+                    input.CopyTo(output);
+            }
+        }
+
         private static void InstallUpdater(string appDir)
         {
             string target = Path.Combine(appDir, "SummerLinkUpdater.exe");
@@ -1218,13 +1230,14 @@ namespace MscCoop.Setup
         {
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-            CreateShortcut(Path.Combine(desktop, "MSC Coop.lnk"), launcher);
+            string iconPath = Path.Combine(Path.GetDirectoryName(launcher), "SummerLink-icon-" + Version + ".ico");
+            CreateShortcut(Path.Combine(desktop, "MSC Coop.lnk"), launcher, iconPath);
             string menu = Path.Combine(programs, "MSC Coop");
             Directory.CreateDirectory(menu);
-            CreateShortcut(Path.Combine(menu, "MSC Coop Launcher.lnk"), launcher);
+            CreateShortcut(Path.Combine(menu, "MSC Coop Launcher.lnk"), launcher, iconPath);
         }
 
-        private static void CreateShortcut(string link, string target)
+        private static void CreateShortcut(string link, string target, string iconPath)
         {
             try
             {
@@ -1236,7 +1249,7 @@ namespace MscCoop.Setup
                 type.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { target });
                 type.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(target) });
                 type.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "SummerLink Launcher" });
-                type.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { target + ",0" });
+                type.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { iconPath + ",0" });
                 type.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, new object[0]);
             }
             catch { }

@@ -852,7 +852,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.30";
+        private const string Version = "0.2.31";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -924,6 +924,7 @@ namespace MscCoop.Launcher
             _inbox = Path.Combine(_root, "Inbox");
             _statusPath = Path.Combine(_root, "status.ini");
             Directory.CreateDirectory(_inbox);
+            RefreshApplicationIcon();
 
             _summerLinkRuntimeBootstrap.RecoverInterruptedLaunch();
             BuildInterface();
@@ -944,6 +945,89 @@ namespace MscCoop.Launcher
                 Opacity = next;
             };
         }
+
+        private void RefreshApplicationIcon()
+        {
+            string iconPath = Path.Combine(_root, "SummerLink-icon-" + Version + ".ico");
+            string tempIconPath = iconPath + ".new";
+            try
+            {
+                using (Stream iconStream = typeof(LauncherForm).Assembly.GetManifestResourceStream("SummerLink-icon.ico"))
+                {
+                    if (iconStream == null) return;
+                    using (FileStream output = new FileStream(tempIconPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                        iconStream.CopyTo(output);
+                }
+
+                if (File.Exists(iconPath)) File.Delete(iconPath);
+                File.Move(tempIconPath, iconPath);
+                using (Icon updatedIcon = new Icon(iconPath))
+                    Icon = (Icon)updatedIcon.Clone();
+
+                string launcherPath = Path.Combine(_root, "MSC-Coop-Launcher.exe");
+                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                string[] shortcutDirectories = new string[] {
+                    desktop,
+                    Path.Combine(programs, "MSC Coop"),
+                    Path.Combine(appData, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar")
+                };
+
+                for (int i = 0; i < shortcutDirectories.Length; i++)
+                {
+                    string directory = shortcutDirectories[i];
+                    if (!Directory.Exists(directory)) continue;
+                    string[] shortcuts;
+                    try { shortcuts = Directory.GetFiles(directory, "*.lnk", SearchOption.TopDirectoryOnly); }
+                    catch { continue; }
+
+                    for (int j = 0; j < shortcuts.Length; j++)
+                        RefreshShortcutIcon(shortcuts[j], launcherPath, iconPath);
+                }
+            }
+            catch
+            {
+                try { if (File.Exists(tempIconPath)) File.Delete(tempIconPath); } catch { }
+            }
+        }
+
+        private static void RefreshShortcutIcon(string shortcutPath, string launcherPath, string iconPath)
+        {
+            object shell = null;
+            object shortcut = null;
+            try
+            {
+                if (!File.Exists(shortcutPath)) return;
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null) return;
+                shell = Activator.CreateInstance(shellType);
+                shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod,
+                    null, shell, new object[] { shortcutPath });
+                Type shortcutType = shortcut.GetType();
+                object targetValue = shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty,
+                    null, shortcut, new object[0]);
+                string target = Convert.ToString(targetValue);
+                if (String.IsNullOrEmpty(target) ||
+                    !String.Equals(Path.GetFullPath(target), Path.GetFullPath(launcherPath), StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty,
+                    null, shortcut, new object[] { iconPath + ",0" });
+                shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod,
+                    null, shortcut, new object[0]);
+                try { SHChangeNotify(0x00002000, 0x0005, shortcutPath, IntPtr.Zero); } catch { }
+            }
+            catch { }
+            finally
+            {
+                try { if (shortcut != null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut); } catch { }
+                try { if (shell != null && Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell); } catch { }
+            }
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern void SHChangeNotify(uint eventId, uint flags, string itemPath, IntPtr item);
 
         protected override CreateParams CreateParams
         {
