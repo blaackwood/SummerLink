@@ -27,7 +27,7 @@ if not exist "%PROTOCOL%" (
   exit /b 1
 )
 if not exist "%LAUNCHER%" (
-  echo MSC Coop Launcher missing. Build the launcher first.
+  echo SummerLink Launcher missing. Build the launcher first.
   exit /b 1
 )
 if not exist "%LOADERZIP%" (
@@ -44,7 +44,7 @@ if not exist "%BINDING%" (
 )
 
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /win32manifest:"%MANIFEST%" ^
- /out:"%OUT%\MSC-Coop-Setup-0.2.17-dev.exe" ^
+ /out:"%OUT%\SummerLink-Setup-0.2.22.exe" ^
  /reference:System.dll ^
  /reference:System.Core.dll ^
  /reference:System.Windows.Forms.dll ^
@@ -62,7 +62,7 @@ if not exist "%BINDING%" (
 if errorlevel 1 exit /b 1
 
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 ^
- /out:"%OUT%\MSC-Coop-Setup-Test-0.2.17-dev.exe" ^
+ /out:"%OUT%\SummerLink-Setup-Test-0.2.22.exe" ^
  /reference:System.dll ^
  /reference:System.Core.dll ^
  /reference:System.Windows.Forms.dll ^
@@ -80,10 +80,10 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 
 echo.
-echo MSC Coop unified setup compiled: WreckMP and MSCLoader embedded.
+echo SummerLink unified setup compiled: WreckMP and MSCLoader embedded.
 echo Same-PC install uses embedded WreckMP; other PCs download their own package automatically.
-echo Production: %OUT%\MSC-Coop-Setup-0.2.17-dev.exe
-echo Self-test:  %OUT%\MSC-Coop-Setup-Test-0.2.17-dev.exe
+echo Production: %OUT%\SummerLink-Setup-0.2.22.exe
+echo Self-test:  %OUT%\SummerLink-Setup-Test-0.2.22.exe
 endlocal
 
 

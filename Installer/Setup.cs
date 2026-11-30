@@ -12,8 +12,8 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyVersion("0.2.17.0")]
-[assembly: AssemblyFileVersion("0.2.17.0")]
+[assembly: AssemblyVersion("0.2.22.0")]
+[assembly: AssemblyFileVersion("0.2.22.0")]
 
 namespace MscCoop.Setup
 {
@@ -265,7 +265,7 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.17-dev";
+        public const string Version = "0.2.22";
         private const string LoaderUrl = "https://github.com/piotrulos/MSCModLoader/releases/download/v1.4.2/MSCLoader.zip";
         private const string LoaderHash = "1ee948c0ccb83bf54f1fae775cc000cc78c77bbf108eb6ced52b1f43e9418ae5";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";
