@@ -900,7 +900,13 @@ namespace MscCoop.Launcher
 
         public LauncherForm()
         {
-            Text = "MSC Coop Launcher";
+            Text = "SummerLink Launcher";
+            try
+            {
+                using (Stream iconStream = typeof(LauncherForm).Assembly.GetManifestResourceStream("SummerLink-icon.ico"))
+                    if (iconStream != null) Icon = new Icon(iconStream);
+            }
+            catch { }
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.None;
             ClientSize = new Size(W, H);

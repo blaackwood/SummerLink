@@ -12,8 +12,8 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyVersion("0.2.24.0")]
-[assembly: AssemblyFileVersion("0.2.24.0")]
+[assembly: AssemblyVersion("0.2.25.0")]
+[assembly: AssemblyFileVersion("0.2.25.0")]
 
 namespace MscCoop.Setup
 {
@@ -47,6 +47,12 @@ namespace MscCoop.Setup
         {
             _test = test;
             Text = "SummerLink Setup";
+            try
+            {
+                using (Stream iconStream = typeof(SetupForm).Assembly.GetManifestResourceStream("SummerLink-icon.ico"))
+                    if (iconStream != null) Icon = new Icon(iconStream);
+            }
+            catch { }
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
