@@ -117,6 +117,15 @@ button {
   margin-top: 28px;
   color: #91a0aa;
 }
+.requirements {
+  margin: 10px 0 0;
+  max-width: 520px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.requirements strong { color: #e6edf2; }
+.requirements small { display: inline; font-size: 12px; }
 
 .art {
   width: min(100%, 390px);

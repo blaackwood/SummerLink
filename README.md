@@ -32,6 +32,8 @@
 > [!WARNING]
 > **Beta / experimental.** SummerLink is under active development. Multiplayer behavior, synchronization and performance are still being tested, so don't assume every feature is stable.
 
+**Requirements:** Windows and a legitimate copy of *My Summer Car* (Steam). MSCLoader is installed by the full installer. SummerLink is a free mod and does not include the game.
+
 ## 🚗 Overview
 
 **SummerLink** is an in-development multiplayer project for *My Summer Car*.
