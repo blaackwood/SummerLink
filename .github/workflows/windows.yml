@@ -1,0 +1,35 @@
+﻿name: Windows build and tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build protocol and run smoke tests
+        shell: cmd
+        run: Build\BuildAndTest.bat
+
+      - name: Build launcher
+        shell: cmd
+        run: Build\BuildLauncher.bat
+
+      - name: Publish CI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SummerLink-Windows-CI
+          path: |
+            Build\Release\MSC-Coop-Launcher.exe
+            Build\MscCoop.Protocol.dll
+          if-no-files-found: error
