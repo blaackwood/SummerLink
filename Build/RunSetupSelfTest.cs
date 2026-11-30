@@ -34,7 +34,7 @@ internal static class RunSetupSelfTest
         });
         if (allowed.AllowAutoRedirect)
             throw new InvalidOperationException("Automatic redirects were not disabled.");
-        if (!String.Equals(allowed.UserAgent, "SummerLink-Setup/0.2.36", StringComparison.Ordinal))
+        if (!String.Equals(allowed.UserAgent, "SummerLink-Setup/0.2.37", StringComparison.Ordinal))
             throw new InvalidOperationException("Installer User-Agent version mismatch.");
 
         ExpectRejected(requestMethod, "http://maceeiko.dev:2443/mods/ver?modid=BeerMPpublicrelease");
@@ -52,7 +52,7 @@ internal static class RunSetupSelfTest
             throw new InvalidOperationException("Missing installer publisher/project metadata.");
         if (!String.Equals(info.ProductName, "SummerLink", StringComparison.Ordinal))
             throw new InvalidOperationException("Missing installer product metadata.");
-        if (!String.Equals(info.FileVersion, "0.2.36.0", StringComparison.Ordinal))
+        if (!String.Equals(info.FileVersion, "0.2.37.0", StringComparison.Ordinal))
             throw new InvalidOperationException("Installer file version mismatch.");
         Console.WriteLine("FILE_METADATA=PASS");
     }
@@ -156,7 +156,7 @@ internal static class RunSetupSelfTest
 
     private static void TestInstalledLauncherIcon(string appDir, Assembly installer)
     {
-        string iconPath = Path.Combine(appDir, "SummerLink-icon-0.2.36.ico");
+        string iconPath = Path.Combine(appDir, "SummerLink-icon-0.2.37.ico");
         if (!File.Exists(iconPath))
             throw new InvalidOperationException("Versioned launcher icon was not installed.");
 

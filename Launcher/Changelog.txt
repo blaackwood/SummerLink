@@ -1,4 +1,15 @@
-﻿## SummerLink 0.2.36 Beta
+﻿## SummerLink 0.2.37 Beta
+
+### EN
+- Added an in-game confirmation showing the selected player limit when CREATE LOBBY is pressed.
+- The confirmation stays visible briefly before returning to the normal connection status.
+
+### PT-BR
+- Adicionada uma confirmacao no menu do jogo mostrando quantos jogadores foram selecionados ao clicar em CREATE LOBBY.
+- A confirmacao permanece visivel por alguns segundos e depois volta a mostrar o status normal da conexao.
+
+---
+## SummerLink 0.2.36 Beta
 
 ### EN
 - Added a player-count selector directly to the in-game SummerLink main menu.

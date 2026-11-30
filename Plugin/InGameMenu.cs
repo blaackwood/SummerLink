@@ -40,6 +40,8 @@ namespace MscCoop.Plugin
         private bool _ready;
         private string _feedback = String.Empty;
         private int _lobbyPlayerLimit = 4;
+        private string _lobbyCreateFeedback = String.Empty;
+        private float _lobbyCreateFeedbackUntil;
 
         public bool Visible { get; set; }
         public int SelectedLobbyPlayerLimit { get { return _lobbyPlayerLimit; } }
@@ -206,7 +208,16 @@ namespace MscCoop.Plugin
                     labels = new string[] { "PLAY", "CREATE LOBBY", "JOIN WITH CODE", "QUIT" };
                     actions = new Action[] {
                         playGame,
-                        delegate { if (createLobby != null) createLobby(_lobbyPlayerLimit); },
+                        delegate {
+                            if (createLobby != null)
+                            {
+                                int requestedPlayerLimit = _lobbyPlayerLimit;
+                                _lobbyCreateFeedback = "REQUESTING LOBBY FOR " +
+                                    requestedPlayerLimit.ToString(CultureInfo.InvariantCulture) + " PLAYERS...";
+                                _lobbyCreateFeedbackUntil = Time.realtimeSinceStartup + 6f;
+                                createLobby(requestedPlayerLimit);
+                            }
+                        },
                         delegate { _page = Page.SummerLinkJoin; _joinCode = String.Empty; _feedback = String.Empty; },
                         quitGame
                     };
@@ -252,6 +263,12 @@ namespace MscCoop.Plugin
                         lobbyCode, _codeDisplay);
                     GUI.Label(new Rect(rightX, infoY + 50f * sx, itemW, 20f * sx),
                         connected ? "FRIEND CONNECTED" : "WAITING FOR FRIEND", _small);
+                }
+                else if (!String.IsNullOrEmpty(_lobbyCreateFeedback) &&
+                    Time.realtimeSinceStartup < _lobbyCreateFeedbackUntil)
+                {
+                    GUI.Label(new Rect(rightX, infoY, itemW, 24f * sx),
+                        _lobbyCreateFeedback, _small);
                 }
                 else if (!String.IsNullOrEmpty(status))
                 {
