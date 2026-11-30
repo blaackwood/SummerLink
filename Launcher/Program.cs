@@ -22,7 +22,7 @@ namespace MscCoop.Launcher
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             LauncherForm form = new LauncherForm();
-            if (args.Length > 1 && args[0] == "--snapshot") { form.Snapshot(args[1]); return; }
+            if (args.Length > 1 && (args[0] == "--snapshot" || args[0] == "--snapshot-create")) { if (args[0] == "--snapshot-create") form.ShowCreatePreview(); form.Snapshot(args[1]); return; }
             Application.Run(form);
         }
     }
@@ -844,7 +844,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.19";
+        private const string Version = "0.2.20";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -863,6 +863,8 @@ namespace MscCoop.Launcher
         private FlatButton _continueWorldButton;
         private FlatButton _confirmNewWorldButton;
         private FlatButton _backCreateButton;
+        private FlatButton _copyButton;
+        private FlatButton _joinButton;
         private FlatButton _languageButton;
         private TextBox _changelogText;
         private bool _confirmFreshWorld;
@@ -937,6 +939,7 @@ namespace MscCoop.Launcher
             }
         }
 
+        public void ShowCreatePreview() { ShowCreateChoicePanel(true); }
         public void Snapshot(string path)
         {
             Opacity = 1;
@@ -1019,7 +1022,7 @@ namespace MscCoop.Launcher
 
             CardPanel launch = new CardPanel();
             launch.Location = new Point(492, 122);
-            launch.Size = new Size(516, 376);
+            launch.Size = new Size(516, 390);
             launch.FooterHeight = 0;
             launch.FooterText = "Multiplayer";
             launch.Content = delegate(Graphics g, Rectangle b)
@@ -1061,10 +1064,10 @@ namespace MscCoop.Launcher
             _lobbyCodeInput.Font = new Font("Segoe UI", 16F, FontStyle.Bold, GraphicsUnit.Pixel);
             launch.Controls.Add(_lobbyCodeInput);
 
-            FlatButton join = new FlatButton(T("ENTRAR", "JOIN"), Theme.Orange, Theme.OrangeHot, 16);
-            join.SetBounds(414, 211, 72, 46);
-            join.Click += delegate { JoinSummerLinkLobby(); };
-            launch.Controls.Add(join);
+            _joinButton = new FlatButton(T("ENTRAR", "JOIN"), Theme.Orange, Theme.OrangeHot, 16);
+            _joinButton.SetBounds(414, 211, 72, 46);
+            _joinButton.Click += delegate { JoinSummerLinkLobby(); };
+            launch.Controls.Add(_joinButton);
 
             _lobbyCodeValue = new Label();
             _lobbyCodeValue.SetBounds(30, 296, 338, 42);
@@ -1076,13 +1079,14 @@ namespace MscCoop.Launcher
             launch.Controls.Add(_lobbyCodeValue);
 
             FlatButton copy = new FlatButton(T("COPIAR", "COPY"), Theme.Blue, Theme.BlueHot, 14);
-            copy.SetBounds(382, 299, 104, 36);
-            copy.Click += delegate { CopyLobbyCode(); };
-            launch.Controls.Add(copy);
+            _copyButton = new FlatButton(T("COPIAR", "COPY"), Theme.Blue, Theme.BlueHot, 14);
+            _copyButton.SetBounds(382, 299, 104, 36);
+            _copyButton.Click += delegate { CopyLobbyCode(); };
+            launch.Controls.Add(_copyButton);
 
             _createChoicePanel = new CardPanel();
             _createChoicePanel.Location = new Point(18, 260);
-            _createChoicePanel.Size = new Size(480, 112);
+            _createChoicePanel.Size = new Size(480, 130);
             _createChoicePanel.FooterHeight = 0;
             _createChoicePanel.Content = delegate(Graphics g, Rectangle b)
             {
@@ -1091,32 +1095,32 @@ namespace MscCoop.Launcher
                     ? T("O save atual do host sera arquivado antes de iniciar um mundo limpo.", "The host's current save will be archived before a clean world starts.")
                     : T("Novo mundo arquiva o save atual do host. Continuar preserva o progresso.", "New world archives the host current save. Continue keeps your progress.");
                 Theme.Label(g, heading, Theme.F(14, FontStyle.Bold), new Rectangle(14, 8, b.Width - 28, 22), Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
-                Theme.Label(g, detail, Theme.F(11, FontStyle.Regular), new Rectangle(14, 31, b.Width - 28, 30), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                Theme.Label(g, detail, Theme.F(11, FontStyle.Regular), new Rectangle(14, 34, b.Width - 28, 42), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
             };
             _createChoicePanel.Visible = false;
             _newWorldButton = new FlatButton(T("NOVO MUNDO", "NEW WORLD"), Theme.Danger, Theme.DangerHot, 13);
-            _newWorldButton.SetBounds(14, 70, 218, 32);
+            _newWorldButton.SetBounds(14, 82, 218, 32);
             _newWorldButton.Click += delegate { _confirmFreshWorld = true; UpdateCreateChoicePanel(); };
             _createChoicePanel.Controls.Add(_newWorldButton);
             _continueWorldButton = new FlatButton(T("CONTINUAR MUNDO ATUAL", "CONTINUE CURRENT WORLD"), Theme.Play, Theme.PlayHot, 12);
-            _continueWorldButton.SetBounds(244, 70, 218, 32);
+            _continueWorldButton.SetBounds(244, 82, 218, 32);
             _continueWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch("CREATE_SUMMERLINK_LOBBY"); };
             _createChoicePanel.Controls.Add(_continueWorldButton);
             _confirmNewWorldButton = new FlatButton(T("CONFIRMAR E CRIAR", "CONFIRM & CREATE"), Theme.Danger, Theme.DangerHot, 13);
-            _confirmNewWorldButton.SetBounds(14, 70, 218, 32);
+            _confirmNewWorldButton.SetBounds(14, 82, 218, 32);
             _confirmNewWorldButton.Visible = false;
             _confirmNewWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch("CREATE_SUMMERLINK_LOBBY_NEW"); };
             _createChoicePanel.Controls.Add(_confirmNewWorldButton);
             _backCreateButton = new FlatButton(T("VOLTAR", "BACK"), Theme.Blue, Theme.BlueHot, 13);
-            _backCreateButton.SetBounds(244, 70, 218, 32);
+            _backCreateButton.SetBounds(244, 82, 218, 32);
             _backCreateButton.Visible = false;
             _backCreateButton.Click += delegate { _confirmFreshWorld = false; UpdateCreateChoicePanel(); };
             _createChoicePanel.Controls.Add(_backCreateButton);
             launch.Controls.Add(_createChoicePanel);
 
             CardPanel status = new CardPanel();
-            status.Location = new Point(492, 510);
-            status.Size = new Size(516, 70);
+            status.Location = new Point(492, 518);
+            status.Size = new Size(516, 68);
             status.Content = delegate(Graphics g, Rectangle b)
             {
                 string[] caps = new string[] { "Steam", T("Jogo", "Game"), T("Sala", "Lobby"), "Multiplayer" };
@@ -1125,10 +1129,10 @@ namespace MscCoop.Launcher
                 Color[] cols = new Color[] { _steamColor, _gameColor, Theme.Gold, _friendColor };
                 for (int i = 0; i < caps.Length; i++)
                 {
-                    int y = 6 + i * 15;
-                    Theme.Label(g, caps[i], Theme.F(12, FontStyle.Regular), new Rectangle(26, y, 100, 15),
+                    int y = 5 + i * 14;
+                    Theme.Label(g, caps[i], Theme.F(11, FontStyle.Regular), new Rectangle(26, y, 100, 14),
                         Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
-                    Theme.Label(g, vals[i], Theme.F(12, FontStyle.Bold), new Rectangle(140, y, b.Width - 166, 15),
+                    Theme.Label(g, vals[i], Theme.F(11, FontStyle.Bold), new Rectangle(140, y, b.Width - 166, 14),
                         cols[i], TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
                 }
             };
@@ -1485,6 +1489,8 @@ namespace MscCoop.Launcher
             if (_createChoicePanel != null) _createChoicePanel.Visible = show;
             if (_lobbyCodeInput != null) _lobbyCodeInput.Visible = !show;
             if (_lobbyCodeValue != null) _lobbyCodeValue.Visible = !show;
+            if (_copyButton != null) _copyButton.Visible = !show;
+            if (_joinButton != null) _joinButton.Visible = !show;
             if (_createButton != null) _createButton.Text = show ? T("CANCELAR", "CANCEL") : T("CRIAR SALA", "CREATE LOBBY");
             if (_createChoicePanel != null) UpdateCreateChoicePanel();
             if (show) SetTransientStatus(T("Escolha como deseja iniciar a sala.", "Choose how to start your lobby."));

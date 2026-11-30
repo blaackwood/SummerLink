@@ -1,18 +1,29 @@
-﻿SUMMERLINK 0.2.19 BETA
-=====================
+﻿[EN]
 
-[EN]
-- Replaced the create-lobby popup with an in-launcher flow.
-- Added a separate confirmation step before starting a new world.
-- The warning clearly explains that the host's current save is archived.
-- Added an English / Brazilian Portuguese language switch. English is the default; the choice is saved.
-- The News tab now loads release notes from the latest GitHub release.
+## SummerLink 0.2.20 Beta
+
+- Improved the create-lobby panel spacing and layout.
+- Prevented lobby code controls from overlapping the world-selection panel.
+- Expanded the lobby card so the choice panel is no longer clipped.
+- Hid the join and copy-code controls while choosing how to create a lobby.
+- Refined the status panel to fit all status rows cleanly.
+- English remains the default language on fresh installs; Brazilian Portuguese can be selected with the header button.
+
+This is a beta release. Multiplayer synchronization and performance are still being tested.
+
 [/EN]
 
 [PT-BR]
-- Substituimos o popup de criar sala por um painel integrado ao launcher.
-- Adicionamos uma etapa separada de confirmacao antes de iniciar um mundo novo.
-- O aviso explica claramente que o save atual do host sera arquivado.
-- Adicionamos a troca de idioma entre ingles e portugues brasileiro. Ingles e o padrao; a escolha fica salva.
-- A aba Novidades agora carrega as notas da ultima versao diretamente do GitHub.
+
+## SummerLink 0.2.20 Beta
+
+- Melhoramos o espaçamento e a organização do painel de criação de sala.
+- Evitamos que os controles do código da sala se sobreponham ao painel de escolha do mundo.
+- Aumentamos o cartão da sala para que o painel não fique cortado.
+- Ocultamos os controles de entrar e copiar código durante a escolha de como criar a sala.
+- Ajustamos o painel de status para exibir todas as linhas sem corte.
+- Inglês continua sendo o idioma padrão em instalações novas; português brasileiro pode ser selecionado no botão do cabeçalho.
+
+Esta é uma versão beta. A sincronização do multiplayer e o desempenho continuam em testes.
+
 [/PT-BR]
