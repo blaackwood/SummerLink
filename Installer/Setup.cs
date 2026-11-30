@@ -18,9 +18,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("SummerLink")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 SummerLink contributors.")]
 [assembly: AssemblyTrademark("SummerLink")]
-[assembly: AssemblyVersion("0.2.28.0")]
-[assembly: AssemblyFileVersion("0.2.28.0")]
-[assembly: AssemblyInformationalVersion("0.2.28")]
+[assembly: AssemblyVersion("0.2.29.0")]
+[assembly: AssemblyFileVersion("0.2.29.0")]
+[assembly: AssemblyInformationalVersion("0.2.29")]
 
 namespace MscCoop.Setup
 {
@@ -352,7 +352,7 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.28";
+        public const string Version = "0.2.29";
         private const string LoaderHash = "aa160136dac36771140ac3024b29411291367980b7ddfe639d7cb789535b39ef";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";
         private const string RuntimeDownloadEndpoint = "mods/BeerMPpublicrelease/download/";
@@ -1235,7 +1235,8 @@ namespace MscCoop.Setup
                 Type type = sc.GetType();
                 type.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { target });
                 type.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(target) });
-                type.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "MSC Coop Launcher" });
+                type.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "SummerLink Launcher" });
+                type.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { target + ",0" });
                 type.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, new object[0]);
             }
             catch { }

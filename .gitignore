@@ -11,6 +11,7 @@
 /Build/Release/
 /Build/*.ps1
 !/Build/PrepareMSCLoaderSubset.ps1
+!/Build/BuildSummerLinkUpdate.ps1
 /Launcher/MSC-Coop-Launcher.exe
 /Launcher-Redesign/
 

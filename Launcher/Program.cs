@@ -852,7 +852,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.24";
+        private const string Version = "0.2.29";
 
         private readonly string _root;
         private readonly string _inbox;

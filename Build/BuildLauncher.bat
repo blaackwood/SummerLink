@@ -15,6 +15,7 @@ if not exist "%OUT%" mkdir "%OUT%"
  /resource:"%ROOT%\Launcher\SummerLink-logo.png",SummerLink-logo.png ^
  /reference:System.Windows.Forms.dll ^
  /reference:System.Drawing.dll ^
+ /reference:System.Web.Extensions.dll ^
  "%ROOT%\Launcher\Program.cs"
 if errorlevel 1 exit /b 1
 copy /Y "%ROOT%\Launcher\Changelog.txt" "%OUT%\Changelog.txt" >nul
