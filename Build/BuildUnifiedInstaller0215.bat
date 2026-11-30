@@ -10,7 +10,8 @@ set PLUGIN=%ROOT%\Build\Plugin\MscCoop.dll
 set PROTOCOL=%ROOT%\Build\Plugin\MscCoop.Protocol.dll
 set LAUNCHER=%OUT%\MSC-Coop-Launcher.exe
 set UPDATER=%OUT%\SummerLinkUpdater.exe
-set LOADERZIP=%ROOT%\Dependencies\MSCLoader-1.4.2.zip
+set LOADER_SOURCE=%ROOT%\Dependencies\MSCLoader-1.4.2.zip
+set LOADERZIP=%ROOT%\Dependencies\MSCLoader-1.4.2-SummerLink.zip
 set WRECKZIP=%ROOT%\Dependencies\WreckMP-Public-0.2.15.zip
 set BINDING=%OUT%\WreckMP-MachineBinding.sha256
 
@@ -35,8 +36,15 @@ if not exist "%LAUNCHER%" (
   echo SummerLink Launcher missing. Build the launcher first.
   exit /b 1
 )
+if not exist "%LOADER_SOURCE%" (
+  echo Official MSCLoader 1.4.2 archive missing in Dependencies.
+  exit /b 1
+)
+echo Preparing minimal MSCLoader payload from the pinned official archive...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\Build\PrepareMSCLoaderSubset.ps1"
+if errorlevel 1 exit /b 1
 if not exist "%LOADERZIP%" (
-  echo MSCLoader 1.4.2 package missing in Dependencies.
+  echo Minimal MSCLoader payload was not created.
   exit /b 1
 )
 if not exist "%WRECKZIP%" (
@@ -49,7 +57,7 @@ if not exist "%BINDING%" (
 )
 
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /win32manifest:"%MANIFEST%" ^
- /out:"%OUT%\SummerLink-Setup-0.2.26.exe" ^
+ /out:"%OUT%\SummerLink-Setup-0.2.27.exe" ^
  /win32icon:"%ICON%" ^
  /reference:System.dll ^
  /reference:System.Core.dll ^
@@ -70,7 +78,7 @@ if not exist "%BINDING%" (
 if errorlevel 1 exit /b 1
 
 "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 ^
- /out:"%OUT%\SummerLink-Setup-Test-0.2.26.exe" ^
+ /out:"%OUT%\SummerLink-Setup-Test-0.2.27.exe" ^
  /win32icon:"%ICON%" ^
  /reference:System.dll ^
  /reference:System.Core.dll ^
@@ -93,8 +101,8 @@ if errorlevel 1 exit /b 1
 echo.
 echo SummerLink unified setup compiled: WreckMP and MSCLoader embedded.
 echo Same-PC install uses embedded WreckMP; other PCs download their own package automatically.
-echo Production: %OUT%\SummerLink-Setup-0.2.26.exe
-echo Self-test:  %OUT%\SummerLink-Setup-Test-0.2.26.exe
+echo Production: %OUT%\SummerLink-Setup-0.2.27.exe
+echo Self-test:  %OUT%\SummerLink-Setup-Test-0.2.27.exe
 endlocal
 
 

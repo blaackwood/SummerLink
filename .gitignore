@@ -10,6 +10,7 @@
 /Build/Plugin/
 /Build/Release/
 /Build/*.ps1
+!/Build/PrepareMSCLoaderSubset.ps1
 /Launcher/MSC-Coop-Launcher.exe
 /Launcher-Redesign/
 
