@@ -1,4 +1,4 @@
-const RELEASES_API = 'https://api.github.com/repos/blaackwood/SummerLink/releases';
+const RELEASE_MANIFEST = 'release.json';
 const $ = id => document.getElementById(id);
 
 const text = {
@@ -25,7 +25,8 @@ const text = {
     footerSource:'SOURCE',footerSupport:'SUPPORT',footerCopyright:'© 2026 SUMMERLINK COMMUNITY PROJECT',
     languageButton:'PT-BR',languageLabel:'Switch language to Portuguese',
     copied:'COPIED',copyFailed:'COPY FAILED',unavailable:'Not published in this release',
-    hashUnavailable:'SHA-256 not available for this file'
+    hashUnavailable:'SHA-256 not available for this file',loadingAsset:'Loading release asset…',
+    loadingHash:'Loading SHA-256…',releaseUnavailable:'Release information unavailable'
   },
   pt: {
     pageTitle:'Baixar SummerLink — Downloads oficiais',description:'Downloads oficiais do SummerLink, informações das versões e hashes SHA-256 dos arquivos.',
@@ -50,7 +51,8 @@ const text = {
     footerSource:'CÓDIGO-FONTE',footerSupport:'SUPORTE',footerCopyright:'© 2026 PROJETO COMUNITÁRIO SUMMERLINK',
     languageButton:'EN',languageLabel:'Mudar idioma para inglês',
     copied:'COPIADO',copyFailed:'FALHA AO COPIAR',unavailable:'Não publicado nesta versão',
-    hashUnavailable:'SHA-256 não disponível para este arquivo'
+    hashUnavailable:'SHA-256 não disponível para este arquivo',loadingAsset:'Carregando arquivo da versão…',
+    loadingHash:'Carregando SHA-256…',releaseUnavailable:'Informações da versão indisponíveis'
   }
 };
 
@@ -61,41 +63,66 @@ function initialLanguage(){
   }catch(_){}
   return (navigator.language||'').toLowerCase().startsWith('pt')?'pt':'en';
 }
+
 let lang=initialLanguage();
 let currentReleaseDate=null;
 let currentAssets=null;
+let releaseLoadFailed=false;
 
 function formatBytes(bytes){
+  if(!Number.isFinite(bytes)||bytes<0) return '—';
   if(bytes<1024) return bytes+' B';
   if(bytes<1024*1024) return (bytes/1024).toFixed(1)+' KB';
   return (bytes/(1024*1024)).toFixed(1)+' MB';
 }
+
 function setFile(kind,asset){
   const t=text[lang];
-  const name=$(kind+'-name'),size=$(kind+'-size'),hash=$(kind+'-hash'),link=$(kind+'-download');
+  const name=$(kind+'-name');
+  const size=$(kind+'-size');
+  const hash=$(kind+'-hash');
+  const link=$(kind+'-download');
   const copyButton=document.querySelector('[data-copy="'+kind+'-hash"]');
+
   if(!asset){
-    name.textContent=t.unavailable;size.textContent='—';hash.textContent=t.hashUnavailable;
-    link.removeAttribute('href');link.classList.add('download-unavailable');
+    name.textContent=t.unavailable;
+    size.textContent='—';
+    hash.textContent=t.hashUnavailable;
+    link.removeAttribute('href');
+    link.classList.add('download-unavailable');
+    link.setAttribute('aria-disabled','true');
+    link.setAttribute('tabindex','-1');
     if(copyButton) copyButton.disabled=true;
     return;
   }
-  name.textContent=asset.name;size.textContent=formatBytes(asset.size);
-  link.href=asset.browser_download_url;link.classList.remove('download-unavailable');
+
+  name.textContent=asset.name;
+  size.textContent=formatBytes(asset.size);
+  link.href=asset.browser_download_url;
+  link.classList.remove('download-unavailable');
+  link.removeAttribute('aria-disabled');
+  link.removeAttribute('tabindex');
+
   const digest=(asset.digest||'').replace(/^sha256:/i,'').toLowerCase();
   const valid=/^[a-f0-9]{64}$/.test(digest);
   hash.textContent=valid?digest:t.hashUnavailable;
   if(copyButton) copyButton.disabled=!valid;
 }
+
 function updateCommand(){
-  $('verify-command').textContent='Get-FileHash ".\\'+$('installer-name').textContent+'" -Algorithm SHA256';
+  const installerName=currentAssets&&currentAssets.installer
+    ? currentAssets.installer.name
+    : text[lang].unavailable;
+  $('verify-command').textContent='Get-FileHash ".\\'+installerName+'" -Algorithm SHA256';
 }
+
 function setLanguage(next){
   lang=next;
   const t=text[lang];
   document.documentElement.lang=lang==='pt'?'pt-BR':'en';
   document.title=t.pageTitle;
   $('page-description').content=t.description;
+
   document.querySelectorAll('[data-i18n]').forEach(el=>{
     const key=el.dataset.i18n;
     if(Object.prototype.hasOwnProperty.call(t,key)) el.textContent=t[key];
@@ -104,49 +131,78 @@ function setLanguage(next){
     const key=el.dataset.i18nHtml;
     if(Object.prototype.hasOwnProperty.call(t,key)) el.innerHTML=t[key];
   });
+
   $('lang').textContent=t.languageButton;
   $('lang').setAttribute('aria-label',t.languageLabel);
+
+  if(releaseLoadFailed){
+    $('release-version').textContent=t.releaseUnavailable;
+  }
   if(currentReleaseDate){
-    $('release-date').textContent=new Intl.DateTimeFormat(lang==='pt'?'pt-BR':'en-US',{dateStyle:'medium'}).format(currentReleaseDate);
+    $('release-date').textContent=new Intl.DateTimeFormat(
+      lang==='pt'?'pt-BR':'en-US',{dateStyle:'medium'}
+    ).format(currentReleaseDate);
   }
   if(currentAssets){
     setFile('installer',currentAssets.installer);
     setFile('update',currentAssets.update);
     updateCommand();
   }
-  document.querySelectorAll('.copy-hash.copy-success').forEach(button=>button.textContent=t.copied);
+
+  document.querySelectorAll('.copy-hash.copy-success').forEach(button=>{
+    button.textContent=t.copied;
+  });
   try{localStorage.setItem('summerlink-language',lang);}catch(_){}
 }
-$('lang').addEventListener('click',()=>setLanguage(lang==='en'?'pt':'en'));
+
+$('lang').addEventListener('click',()=>{
+  setLanguage(lang==='en'?'pt':'en');
+});
 
 async function loadRelease(){
   try{
-    const response=await fetch(RELEASES_API,{headers:{Accept:'application/vnd.github+json'}});
-    if(!response.ok) throw new Error('GitHub releases request failed');
-    const releases=await response.json();
-    const release=releases.find(item=>!item.draft&&!item.prerelease)||releases.find(item=>!item.draft);
-    if(!release) throw new Error('No release found');
+    const response=await fetch(RELEASE_MANIFEST+'?v='+Date.now(),{cache:'no-store'});
+    if(!response.ok) throw new Error('Latest release manifest is not available');
+
+    const release=await response.json();
+    if(!release.tag_name||!release.installer||!release.update){
+      throw new Error('Latest release manifest is incomplete');
+    }
+
+    currentReleaseDate=new Date(release.published_at);
+    if(!Number.isNaN(currentReleaseDate.getTime())){
+      $('release-date').textContent=new Intl.DateTimeFormat(
+        lang==='pt'?'pt-BR':'en-US',{dateStyle:'medium'}
+      ).format(currentReleaseDate);
+    }else{
+      $('release-date').textContent='';
+    }
 
     $('release-version').textContent=release.tag_name;
-    currentReleaseDate=new Date(release.published_at||release.created_at);
-    $('release-date').textContent=new Intl.DateTimeFormat(lang==='pt'?'pt-BR':'en-US',{dateStyle:'medium'}).format(currentReleaseDate);
-
-    const assets=release.assets||[];
-    const installer=assets.find(asset=>asset.name.toLowerCase().endsWith('.exe')&&(/setup/i.test(asset.name)||/installer/i.test(asset.name)));
-    const update=assets.find(asset=>asset.name.toLowerCase().endsWith('.zip')&&/update/i.test(asset.name));
-    currentAssets={installer,update};
-    setFile('installer',installer);
-    setFile('update',update);
+    currentAssets={
+      installer:release.installer,
+      update:release.update
+    };
+    releaseLoadFailed=false;
+    setFile('installer',currentAssets.installer);
+    setFile('update',currentAssets.update);
     updateCommand();
-  }catch(_){
-    $('release-version').textContent=text[lang].unavailable;
+  }catch(error){
+    releaseLoadFailed=true;
+    currentAssets={installer:null,update:null};
+    $('release-version').textContent=text[lang].releaseUnavailable;
+    $('release-date').textContent='';
+    setFile('installer',null);
+    setFile('update',null);
+    updateCommand();
+    console.error('[SummerLink] Could not load release metadata:',error);
   }
 }
 
 document.querySelectorAll('.copy-hash').forEach(button=>{
   button.addEventListener('click',async()=>{
     const target=$(button.dataset.copy);
-    if(!target) return;
+    if(!target||button.disabled) return;
     try{
       await navigator.clipboard.writeText(target.textContent.trim());
       button.textContent=text[lang].copied;
@@ -156,5 +212,6 @@ document.querySelectorAll('.copy-hash').forEach(button=>{
     }
   });
 });
+
 setLanguage(lang);
 loadRelease();

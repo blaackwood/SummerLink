@@ -7,7 +7,7 @@
   <meta id="page-description" name="description" content="SummerLink — free community multiplayer project for My Summer Car">
   <title id="page-title">SummerLink — My Summer Car Multiplayer</title>
   <link rel="icon" href="assets/summerlink-logo.png?v=2">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <header>
@@ -54,14 +54,14 @@
           <label data-i18n="recommended">RECOMMENDED</label>
           <h3 data-i18n="setupTitle">FULL INSTALLER</h3>
           <p data-i18n="setupText">Everything you need for a fresh SummerLink installation.</p>
-          <a id="setup" class="btn" href="https://github.com/blaackwood/SummerLink/releases/latest" data-i18n="setupButton">DOWNLOAD INSTALLER</a>
+          <a id="setup" class="btn download-unavailable" data-i18n="setupButton" aria-disabled="true" tabindex="-1">DOWNLOAD INSTALLER</a>
           <p class="tiny" data-i18n="setupNote">For new players • Windows</p>
         </article>
         <article>
           <label data-i18n="existingUsers">EXISTING USERS</label>
           <h3 data-i18n="updateTitle">UPDATE PACKAGE</h3>
           <p data-i18n="updateText">For existing installations. The launcher can also check for updates automatically.</p>
-          <a id="update" class="btn ghost" href="https://github.com/blaackwood/SummerLink/releases/latest" data-i18n="updateButton">DOWNLOAD UPDATE</a>
+          <a id="update" class="btn ghost download-unavailable" data-i18n="updateButton" aria-disabled="true" tabindex="-1">DOWNLOAD UPDATE</a>
           <p class="tiny" data-i18n="updateNote">For current players</p>
         </article>
       </div>
@@ -96,6 +96,6 @@
     <a href="https://github.com/blaackwood/SummerLink/issues" data-i18n="footerSupport">SUPPORT</a>
     <small data-i18n="footerCopyright">© 2026 SUMMERLINK COMMUNITY PROJECT</small>
   </footer>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

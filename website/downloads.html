@@ -7,7 +7,7 @@
   <meta id="page-description" name="description" content="Official SummerLink downloads, release information and SHA-256 file checksums.">
   <title id="page-title">Download SummerLink — Official Downloads</title>
   <link rel="icon" href="assets/summerlink-logo.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="stylesheet" href="downloads.css">
 </head>
 <body>
@@ -29,8 +29,8 @@
       <p data-i18n="intro">Choose the package that matches your installation. Downloads are served directly from the official SummerLink GitHub release.</p>
       <div class="release-line">
         <span class="release-pill" data-i18n="latestRelease">LATEST RELEASE</span>
-        <strong id="release-version">v0.2.24</strong>
-        <span id="release-date">30 Nov 2026</span>
+        <strong id="release-version">LOADING…</strong>
+        <span id="release-date"> </span>
       </div>
     </section>
 
@@ -42,12 +42,12 @@
         </div>
         <h2 data-i18n="installerTitle">Full installer</h2>
         <p data-i18n="installerDescription">For players installing SummerLink for the first time. Includes the components needed for setup.</p>
-        <div class="file-name" id="installer-name">SummerLink-Setup-0.2.24.exe</div>
-        <div class="file-size"><span data-i18n="fileSize">File size</span><strong id="installer-size">32.2 MB</strong></div>
-        <a class="btn download-button" id="installer-download" href="https://github.com/blaackwood/SummerLink/releases/download/v0.2.24/SummerLink-Setup-0.2.24.exe" data-i18n="downloadInstaller">DOWNLOAD INSTALLER ↓</a>
+        <div class="file-name" id="installer-name" data-i18n="loadingAsset">Loading release asset…</div>
+        <div class="file-size"><span data-i18n="fileSize">File size</span><strong id="installer-size">—</strong></div>
+        <a class="btn download-button download-unavailable" id="installer-download" data-i18n="downloadInstaller" aria-disabled="true" tabindex="-1">DOWNLOAD INSTALLER ↓</a>
         <div class="hash-block">
           <div class="hash-heading"><span>SHA-256</span><button class="copy-hash" type="button" data-copy="installer-hash" data-i18n="copyHash">COPY HASH</button></div>
-          <code class="hash-value" id="installer-hash">dadae151a4c1638413bf3d1589571f7244d104e36a5d650bf78fde250dcf8588</code>
+          <code class="hash-value" id="installer-hash" data-i18n="loadingHash">Loading SHA-256…</code>
         </div>
       </article>
 
@@ -58,12 +58,12 @@
         </div>
         <h2 data-i18n="updateTitle">Update package</h2>
         <p data-i18n="updateDescription">For players who already have SummerLink installed. The launcher can also check for updates automatically.</p>
-        <div class="file-name" id="update-name">SummerLink-update.zip</div>
-        <div class="file-size"><span data-i18n="fileSize">File size</span><strong id="update-size">125.1 KB</strong></div>
-        <a class="btn ghost download-button" id="update-download" href="https://github.com/blaackwood/SummerLink/releases/download/v0.2.24/SummerLink-update.zip" data-i18n="downloadUpdate">DOWNLOAD UPDATE ↓</a>
+        <div class="file-name" id="update-name" data-i18n="loadingAsset">Loading release asset…</div>
+        <div class="file-size"><span data-i18n="fileSize">File size</span><strong id="update-size">—</strong></div>
+        <a class="btn ghost download-button download-unavailable" id="update-download" data-i18n="downloadUpdate" aria-disabled="true" tabindex="-1">DOWNLOAD UPDATE ↓</a>
         <div class="hash-block">
           <div class="hash-heading"><span>SHA-256</span><button class="copy-hash" type="button" data-copy="update-hash" data-i18n="copyHash">COPY HASH</button></div>
-          <code class="hash-value" id="update-hash">bcca4e0e9e76a9e18ddf84cfd60c50ea505300862d15fd021350525ae473d4ee</code>
+          <code class="hash-value" id="update-hash" data-i18n="loadingHash">Loading SHA-256…</code>
         </div>
       </article>
     </section>
@@ -76,7 +76,7 @@
       </div>
       <div class="verify-code">
         <span data-i18n="windowsCommand">WINDOWS POWERSHELL COMMAND</span>
-        <code id="verify-command">Get-FileHash ".\SummerLink-Setup-0.2.24.exe" -Algorithm SHA256</code>
+        <code id="verify-command">Loading installer filename…</code>
         <button class="copy-hash" type="button" data-copy="verify-command" data-i18n="copyCommand">COPY COMMAND</button>
       </div>
       <p class="security-note" data-i18n="securityNote">Important: a matching SHA-256 confirms file integrity; it does not prove that a file is malware-free or replace antivirus scanning. Only download SummerLink from this official website or the official GitHub repository.</p>
@@ -106,6 +106,6 @@
     <a href="https://github.com/blaackwood/SummerLink/issues" data-i18n="footerSupport">SUPPORT</a>
     <small data-i18n="footerCopyright">© 2026 SUMMERLINK COMMUNITY PROJECT</small>
   </footer>
-  <script src="downloads.js"></script>
+  <script src="downloads.js?v=2"></script>
 </body>
 </html>

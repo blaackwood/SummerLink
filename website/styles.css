@@ -141,6 +141,11 @@ button {
   filter: drop-shadow(0 25px 25px rgba(0, 0, 0, .55));
 }
 
+.download-unavailable {
+  opacity: .65;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 .download-detail a {
   color: var(--yellow);
   font-size: 12px;

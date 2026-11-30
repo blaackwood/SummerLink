@@ -1,4 +1,5 @@
-﻿name: Deploy SummerLink website
+name: Deploy SummerLink website
+
 on:
   push:
     branches:
@@ -6,14 +7,21 @@ on:
     paths:
       - website/**
       - .github/workflows/pages.yml
+  release:
+    types: [published, prereleased, released, edited]
+  release_asset:
+    types: [published, deleted]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
   deploy:
     environment:
@@ -21,10 +29,78 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/configure-pages@v5
+
+      - name: Generate latest release manifest
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const releases = await github.paginate(
+              github.rest.repos.listReleases,
+              { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
+            );
+
+            const release = releases
+              .filter(item => !item.draft)
+              .sort((a, b) =>
+                new Date(b.published_at || b.created_at) -
+                new Date(a.published_at || a.created_at)
+              )[0];
+
+            if (!release) {
+              throw new Error('No published SummerLink release was found.');
+            }
+
+            const installer = release.assets.find(asset =>
+              asset.name.toLowerCase().endsWith('.exe') &&
+              /(setup|installer)/i.test(asset.name)
+            );
+            const update = release.assets.find(asset =>
+              asset.name.toLowerCase().endsWith('.zip') &&
+              /update/i.test(asset.name)
+            );
+
+            function describeAsset(asset, label) {
+              if (!asset) {
+                throw new Error('The latest release is missing the ' + label + ' asset.');
+              }
+
+              const digest = (asset.digest || '').toLowerCase();
+              if (!/^sha256:[a-f0-9]{64}$/.test(digest)) {
+                throw new Error('The ' + label + ' asset has no valid GitHub SHA-256 digest.');
+              }
+
+              return {
+                name: asset.name,
+                size: asset.size,
+                digest: digest,
+                browser_download_url: asset.browser_download_url
+              };
+            }
+
+            const manifest = {
+              tag_name: release.tag_name,
+              name: release.name || release.tag_name,
+              published_at: release.published_at || release.created_at,
+              html_url: release.html_url,
+              installer: describeAsset(installer, 'Windows installer'),
+              update: describeAsset(update, 'update ZIP')
+            };
+
+            require('fs').writeFileSync(
+              'website/release.json',
+              JSON.stringify(manifest, null, 2) + '\n'
+            );
+
+            core.info('Prepared website metadata for ' + manifest.tag_name);
+            core.info('Installer: ' + manifest.installer.name);
+            core.info('Update: ' + manifest.update.name);
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

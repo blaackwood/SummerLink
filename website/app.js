@@ -21,7 +21,7 @@ const translations = {
     existingUsers: 'EXISTING USERS', updateTitle: 'UPDATE PACKAGE',
     updateText: 'For existing installations. The launcher can also check for updates automatically.',
     updateButton: 'DOWNLOAD UPDATE', updateNote: 'For current players',
-    latestVersion: 'Latest version:', versionLoading: 'Loading…', allReleases: 'All releases ↗', downloadDetails: 'DOWNLOAD DETAILS & SHA-256 ↗',
+    latestVersion: 'Latest version:', versionLoading: 'Loading…', releaseUnavailable: 'Unavailable', allReleases: 'All releases ↗', downloadDetails: 'DOWNLOAD DETAILS & SHA-256 ↗',
     newsEyebrow: '03 / WHAT’S NEW', newsTitle: 'Fresh from the garage.',
     newsLoading: 'Loading latest releases…', newsError: 'Could not load updates. Visit GitHub releases for details.',
     releaseDetails: 'View release details ↗', releaseSummary: 'SummerLink update. Open the release page to see the complete list of changes.',
@@ -55,7 +55,7 @@ const translations = {
     existingUsers: 'QUEM JÁ USA', updateTitle: 'PACOTE DE ATUALIZAÇÃO',
     updateText: 'Para instalações existentes. O launcher também pode procurar atualizações automaticamente.',
     updateButton: 'BAIXAR ATUALIZAÇÃO', updateNote: 'Para quem já joga',
-    latestVersion: 'Versão mais recente:', versionLoading: 'Carregando…', allReleases: 'Todas as versões ↗', downloadDetails: 'DETALHES DOS DOWNLOADS E SHA-256 ↗',
+    latestVersion: 'Versão mais recente:', versionLoading: 'Carregando…', releaseUnavailable: 'Indisponível', allReleases: 'Todas as versões ↗', downloadDetails: 'DETALHES DOS DOWNLOADS E SHA-256 ↗',
     newsEyebrow: '03 / NOVIDADES', newsTitle: 'Direto da garagem.',
     newsLoading: 'Carregando as atualizações…', newsError: 'Não foi possível carregar as novidades. Acesse as versões no GitHub para conferir os detalhes.',
     releaseDetails: 'Ver detalhes da versão ↗', releaseSummary: 'Atualização do SummerLink. Acesse a página da versão para conferir a lista completa de alterações.',
@@ -150,6 +150,37 @@ $('lang').addEventListener('click', () => {
   setLanguage(lang === 'en' ? 'pt' : 'en');
 });
 
+async function loadCurrentRelease() {
+  try {
+    const response = await fetch('release.json?v=' + Date.now(), { cache: 'no-store' });
+    if (!response.ok) throw new Error('Latest release manifest is not available');
+
+    const release = await response.json();
+    if (!release.tag_name || !release.installer || !release.update)
+      throw new Error('Latest release manifest is incomplete');
+
+    $('version').textContent = release.tag_name;
+    $('setup').href = release.installer.browser_download_url;
+    $('setup').classList.remove('download-unavailable');
+    $('setup').removeAttribute('aria-disabled');
+    $('setup').removeAttribute('tabindex');
+
+    $('update').href = release.update.browser_download_url;
+    $('update').classList.remove('download-unavailable');
+    $('update').removeAttribute('aria-disabled');
+    $('update').removeAttribute('tabindex');
+  } catch (error) {
+    $('version').textContent = translations[lang].releaseUnavailable;
+    for (const id of ['setup', 'update']) {
+      $(id).removeAttribute('href');
+      $(id).classList.add('download-unavailable');
+      $(id).setAttribute('aria-disabled', 'true');
+      $(id).setAttribute('tabindex', '-1');
+    }
+    console.error('[SummerLink] Could not load current release:', error);
+  }
+}
+
 async function loadReleases() {
   const box = $('newslist');
   box.dataset.state = 'loading';
@@ -162,17 +193,6 @@ async function loadReleases() {
     const data = await response.json();
     releases = data.filter(item => !item.draft).slice(0, 5);
 
-    const latest = data.find(item => !item.draft && !item.prerelease) || releases[0];
-    if (latest) {
-      $('version').textContent = latest.tag_name;
-      const assets = latest.assets || [];
-      const installer = assets.find(item => /setup.*\.exe$/i.test(item.name) || /installer.*\.exe$/i.test(item.name));
-      const update = assets.find(item => /update.*\.zip$/i.test(item.name));
-
-      if (installer) $('setup').href = installer.browser_download_url;
-      if (update) $('update').href = update.browser_download_url;
-    }
-
     box.dataset.state = 'ready';
     renderNews();
   } catch (_) {
@@ -182,4 +202,5 @@ async function loadReleases() {
 }
 
 setLanguage(lang);
+loadCurrentRelease();
 loadReleases();
