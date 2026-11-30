@@ -1,4 +1,18 @@
-﻿## SummerLink 0.2.24 Beta
+﻿## SummerLink 0.2.33 Beta
+
+### EN
+- Choose the maximum number of players when creating a lobby from the SummerLink Launcher.
+- The configured limit is sent to WreckMP for both Continue Current World and New World.
+- Default remains 4 players; supported lobby limit is 2–200 and is fixed when the lobby is created.
+
+### PT-BR
+- Escolha a quantidade máxima de jogadores ao criar uma sala pelo SummerLink Launcher.
+- O limite selecionado é enviado ao WreckMP tanto para Continuar Mundo Atual quanto para Novo Mundo.
+- O padrão continua em 4 jogadores; o limite aceito é de 2 a 200 e fica definido na criação da sala.
+
+---
+
+## SummerLink 0.2.24 Beta
 
 ### EN
 - Restored the previous SummerLink launcher appearance. The launcher itself was not meant to be redesigned in the last update.

@@ -40,6 +40,21 @@ internal static class LauncherBridgeSmokeTests
             Assert(!bridge.SetSelectedSkin("not-a-skin") && bridge.SelectedSkin == "mechanic",
                 "invalid skin selection is rejected without overwriting profile");
 
+            bool newWorld;
+            int playerLimit;
+            Assert(LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY", out newWorld, out playerLimit) &&
+                !newWorld && playerLimit == 4, "legacy lobby command keeps the default player limit");
+            Assert(LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY|8", out newWorld, out playerLimit) &&
+                !newWorld && playerLimit == 8, "continue-world lobby command carries its selected player limit");
+            Assert(LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY_NEW|5", out newWorld, out playerLimit) &&
+                newWorld && playerLimit == 5, "new-world lobby command carries its selected player limit");
+            Assert(!LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY|1", out newWorld, out playerLimit),
+                "lobby player limit below Steam minimum is rejected");
+            Assert(!LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY|201", out newWorld, out playerLimit),
+                "lobby player limit above WreckMP maximum is rejected");
+            Assert(!LauncherBridge.TryParseCreateLobbyCommand("CREATE_SUMMERLINK_LOBBY|4|5", out newWorld, out playerLimit),
+                "malformed lobby player limit is rejected");
+
             string commandFile = Path.Combine(Path.Combine(root, "Inbox"), "0001-create.cmd");
             File.WriteAllText(commandFile, "CREATE_LOBBY", new UTF8Encoding(false));
 

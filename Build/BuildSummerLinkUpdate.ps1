@@ -66,8 +66,8 @@ try {
     $launcherAssembly = [Reflection.Assembly]::LoadFile($launcher)
     $launcherType = $launcherAssembly.GetType('MscCoop.Launcher.LauncherForm', $true)
     $versionField = $launcherType.GetField('Version', [Reflection.BindingFlags]'Static,NonPublic')
-    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.32') {
-        throw 'Update launcher version is not 0.2.32.'
+    if ($null -eq $versionField -or $versionField.GetRawConstantValue() -ne '0.2.33') {
+        throw 'Update launcher version is not 0.2.33.'
     }
 
     $cleanupMethod = $launcherType.GetMethod('CleanupObsoleteApplicationIcons', [Reflection.BindingFlags]'Static,NonPublic')
@@ -75,9 +75,9 @@ try {
     $cleanupTestRoot = Join-Path $env:TEMP ('SummerLink-IconCleanupTest-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $cleanupTestRoot -Force | Out-Null
     try {
-        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.32.ico'
-        $oldTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.31.ico'
-        $abandonedTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.30.ico.new'
+        $currentTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.33.ico'
+        $oldTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.32.ico'
+        $abandonedTestIcon = Join-Path $cleanupTestRoot 'SummerLink-icon-0.2.31.ico.new'
         $unrelatedTestFile = Join-Path $cleanupTestRoot 'keep-me.txt'
         foreach ($testFile in @($currentTestIcon, $oldTestIcon, $abandonedTestIcon, $unrelatedTestFile)) {
             [System.IO.File]::WriteAllText($testFile, 'self-test')

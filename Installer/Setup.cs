@@ -18,9 +18,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("SummerLink")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 SummerLink contributors.")]
 [assembly: AssemblyTrademark("SummerLink")]
-[assembly: AssemblyVersion("0.2.32.0")]
-[assembly: AssemblyFileVersion("0.2.32.0")]
-[assembly: AssemblyInformationalVersion("0.2.32")]
+[assembly: AssemblyVersion("0.2.33.0")]
+[assembly: AssemblyFileVersion("0.2.33.0")]
+[assembly: AssemblyInformationalVersion("0.2.33")]
 
 namespace MscCoop.Setup
 {
@@ -352,7 +352,7 @@ namespace MscCoop.Setup
 
     internal static class Installer
     {
-        public const string Version = "0.2.32";
+        public const string Version = "0.2.33";
         private const string LoaderHash = "aa160136dac36771140ac3024b29411291367980b7ddfe639d7cb789535b39ef";
         private const string RuntimeVersionEndpoint = "mods/ver?modid=BeerMPpublicrelease";
         private const string RuntimeDownloadEndpoint = "mods/BeerMPpublicrelease/download/";

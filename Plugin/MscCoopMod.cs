@@ -2340,14 +2340,26 @@ namespace MscCoop.Plugin
 
         private void HandleSummerLinkLauncherCommand(string command)
         {
-            if (String.Equals(command, "CREATE_SUMMERLINK_LOBBY", StringComparison.OrdinalIgnoreCase) ||
-                String.Equals(command, "CREATE_SUMMERLINK_LOBBY_NEW", StringComparison.OrdinalIgnoreCase))
+            bool newWorldCommand;
+            int requestedPlayerLimit;
+            if (LauncherBridge.TryParseCreateLobbyCommand(command, out newWorldCommand, out requestedPlayerLimit))
             {
-                _pendingSummerLinkCommand = command.ToUpperInvariant();
-                _summerLinkCommandStatus = String.Equals(_pendingSummerLinkCommand, "CREATE_SUMMERLINK_LOBBY_NEW", StringComparison.Ordinal)
-                    ? "Preparando um mundo novo com backup do save atual..."
-                    : "Preparando uma sala para voce e seu amigo...";
+                _pendingSummerLinkCommand = (newWorldCommand
+                    ? "CREATE_SUMMERLINK_LOBBY_NEW|"
+                    : "CREATE_SUMMERLINK_LOBBY|") + requestedPlayerLimit.ToString();
+                _summerLinkCommandStatus = newWorldCommand
+                    ? "Preparando um mundo novo para ate " + requestedPlayerLimit + " jogadores, com backup do save atual..."
+                    : "Preparando uma sala para ate " + requestedPlayerLimit + " jogadores...";
                 ProcessPendingSummerLinkCommand();
+                return;
+            }
+            if (!String.IsNullOrEmpty(command) &&
+                command.StartsWith("CREATE_SUMMERLINK_LOBBY", StringComparison.OrdinalIgnoreCase))
+            {
+                _lastError = "A quantidade de jogadores deve ser um numero entre 2 e 200.";
+                _summerLinkCommandStatus = "Quantidade de jogadores invalida. Escolha um valor entre 2 e 200.";
+                _pendingSummerLinkCommand = String.Empty;
+                PublishSummerLinkLauncherStatus();
                 return;
             }
             const string joinPrefix = "JOIN_SUMMERLINK|";
@@ -2388,7 +2400,9 @@ namespace MscCoop.Plugin
                 return;
 
             string command = _pendingSummerLinkCommand;
-            bool newWorld = String.Equals(command, "CREATE_SUMMERLINK_LOBBY_NEW", StringComparison.Ordinal);
+            bool newWorld;
+            int playerLimit;
+            bool createLobby = LauncherBridge.TryParseCreateLobbyCommand(command, out newWorld, out playerLimit);
             if (newWorld && !String.Equals(Application.loadedLevelName, "MainMenu", StringComparison.OrdinalIgnoreCase))
             {
                 _summerLinkCommandStatus = "Aguardando o menu principal para preparar o mundo novo...";
@@ -2404,7 +2418,7 @@ namespace MscCoop.Plugin
 
             bool started = false;
             string archivedSaveDirectory = null;
-            if (String.Equals(command, "CREATE_SUMMERLINK_LOBBY", StringComparison.Ordinal) || newWorld)
+            if (createLobby)
             {
                 if (newWorld)
                 {
@@ -2420,13 +2434,13 @@ namespace MscCoop.Plugin
                     }
                 }
 
-                // WreckMP applies an internal +2 P2P admission offset; limit 4 admits host + two friends.
-                started = _summerLinkTransport.TryCreateLobby(4);
+                // WreckMP applies this as the lobby's configured player limit (2-200).
+                started = _summerLinkTransport.TryCreateLobby(playerLimit);
                 if (started)
                 {
                     _summerLinkCommandStatus = newWorld
-                        ? "Mundo novo preparado. Save antigo arquivado; escolha NOVO JOGO no menu do My Summer Car."
-                        : "Sala solicitada. Aguardando a confirmacao da Steam...";
+                        ? "Mundo novo preparado para ate " + playerLimit + " jogadores. Save antigo arquivado; escolha NOVO JOGO no menu do My Summer Car."
+                        : "Sala para ate " + playerLimit + " jogadores solicitada. Aguardando a confirmacao da Steam...";
                     if (newWorld && !String.IsNullOrEmpty(archivedSaveDirectory))
                         Debug.Log("[MSC Coop] Previous host save archived at: " + archivedSaveDirectory);
                 }

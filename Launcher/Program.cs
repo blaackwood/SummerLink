@@ -852,7 +852,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.32";
+        private const string Version = "0.2.33";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -866,6 +866,7 @@ namespace MscCoop.Launcher
         private Bitmap _backdrop;
         private TextBox _lobbyCodeInput;
         private CardPanel _createChoicePanel;
+        private NumericUpDown _lobbyPlayerCountInput;
         private FlatButton _createButton;
         private FlatButton _newWorldButton;
         private FlatButton _continueWorldButton;
@@ -1240,24 +1241,37 @@ namespace MscCoop.Launcher
                     ? T("O save atual do host sera arquivado antes de iniciar um mundo limpo.", "The host's current save will be archived before a clean world starts.")
                     : T("Novo mundo arquiva o save atual do host. Continuar preserva o progresso.", "New world archives the host current save. Continue keeps your progress.");
                 Theme.Label(g, heading, Theme.F(14, FontStyle.Bold), new Rectangle(14, 8, b.Width - 28, 22), Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
-                Theme.Label(g, detail, Theme.F(11, FontStyle.Regular), new Rectangle(14, 34, b.Width - 28, 42), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                Theme.Label(g, detail, Theme.F(11, FontStyle.Regular), new Rectangle(14, 32, b.Width - 28, 28), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                Theme.Label(g, T("JOGADORES (incluindo host)", "PLAYERS (including host)"), Theme.F(11, FontStyle.Bold), new Rectangle(14, 62, 205, 22), Theme.Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                Theme.Label(g, "2–200", Theme.F(10, FontStyle.Regular), new Rectangle(322, 62, 70, 22), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             };
+            _lobbyPlayerCountInput = new NumericUpDown();
+            _lobbyPlayerCountInput.SetBounds(224, 60, 88, 28);
+            _lobbyPlayerCountInput.Minimum = 2;
+            _lobbyPlayerCountInput.Maximum = 200;
+            _lobbyPlayerCountInput.Value = 4;
+            _lobbyPlayerCountInput.TextAlign = HorizontalAlignment.Center;
+            _lobbyPlayerCountInput.BackColor = Color.FromArgb(14, 18, 25);
+            _lobbyPlayerCountInput.ForeColor = Theme.Gold;
+            _lobbyPlayerCountInput.Font = new Font("Segoe UI", 13F, FontStyle.Bold, GraphicsUnit.Pixel);
+            _lobbyPlayerCountInput.BorderStyle = BorderStyle.FixedSingle;
+            _createChoicePanel.Controls.Add(_lobbyPlayerCountInput);
             _createChoicePanel.Visible = false;
             _newWorldButton = new FlatButton(T("NOVO MUNDO", "NEW WORLD"), Theme.Danger, Theme.DangerHot, 13);
-            _newWorldButton.SetBounds(14, 82, 218, 32);
+            _newWorldButton.SetBounds(14, 94, 218, 32);
             _newWorldButton.Click += delegate { _confirmFreshWorld = true; UpdateCreateChoicePanel(); };
             _createChoicePanel.Controls.Add(_newWorldButton);
             _continueWorldButton = new FlatButton(T("CONTINUAR MUNDO ATUAL", "CONTINUE CURRENT WORLD"), Theme.Play, Theme.PlayHot, 12);
-            _continueWorldButton.SetBounds(244, 82, 218, 32);
-            _continueWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch("CREATE_SUMMERLINK_LOBBY"); };
+            _continueWorldButton.SetBounds(244, 94, 218, 32);
+            _continueWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch(BuildCreateSummerLinkLobbyCommand(false)); };
             _createChoicePanel.Controls.Add(_continueWorldButton);
             _confirmNewWorldButton = new FlatButton(T("CONFIRMAR E CRIAR", "CONFIRM & CREATE"), Theme.Danger, Theme.DangerHot, 13);
-            _confirmNewWorldButton.SetBounds(14, 82, 218, 32);
+            _confirmNewWorldButton.SetBounds(14, 94, 218, 32);
             _confirmNewWorldButton.Visible = false;
-            _confirmNewWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch("CREATE_SUMMERLINK_LOBBY_NEW"); };
+            _confirmNewWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch(BuildCreateSummerLinkLobbyCommand(true)); };
             _createChoicePanel.Controls.Add(_confirmNewWorldButton);
             _backCreateButton = new FlatButton(T("VOLTAR", "BACK"), Theme.Blue, Theme.BlueHot, 13);
-            _backCreateButton.SetBounds(244, 82, 218, 32);
+            _backCreateButton.SetBounds(244, 94, 218, 32);
             _backCreateButton.Visible = false;
             _backCreateButton.Click += delegate { _confirmFreshWorld = false; UpdateCreateChoicePanel(); };
             _createChoicePanel.Controls.Add(_backCreateButton);
@@ -1641,6 +1655,15 @@ namespace MscCoop.Launcher
         }
 
         // ---------- launcher logic (same behaviour as the original launcher) ----------
+
+        private string BuildCreateSummerLinkLobbyCommand(bool newWorld)
+        {
+            int playerLimit = _lobbyPlayerCountInput != null
+                ? Decimal.ToInt32(_lobbyPlayerCountInput.Value)
+                : 4;
+            string command = newWorld ? "CREATE_SUMMERLINK_LOBBY_NEW" : "CREATE_SUMMERLINK_LOBBY";
+            return command + "|" + playerLimit.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
 
         private void QueueThenLaunch(string command)
         {

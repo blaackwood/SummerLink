@@ -18,6 +18,53 @@ namespace MscCoop.Plugin
 
         public string SelectedSkin { get; private set; }
 
+        public const int DefaultLobbyPlayerLimit = 4;
+
+        public static bool TryParseCreateLobbyCommand(string command, out bool newWorld, out int playerLimit)
+        {
+            newWorld = false;
+            playerLimit = DefaultLobbyPlayerLimit;
+            if (String.IsNullOrEmpty(command) || command.Trim().Length == 0) return false;
+
+            string value;
+            const string continuePrefix = "CREATE_SUMMERLINK_LOBBY";
+            const string newWorldPrefix = "CREATE_SUMMERLINK_LOBBY_NEW";
+
+            string normalized = command.Trim();
+            if (String.Equals(normalized, continuePrefix, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (String.Equals(normalized, newWorldPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                newWorld = true;
+                return true;
+            }
+
+            if (normalized.StartsWith(newWorldPrefix + "|", StringComparison.OrdinalIgnoreCase))
+            {
+                newWorld = true;
+                value = normalized.Substring(newWorldPrefix.Length + 1);
+            }
+            else if (normalized.StartsWith(continuePrefix + "|", StringComparison.OrdinalIgnoreCase))
+            {
+                value = normalized.Substring(continuePrefix.Length + 1);
+            }
+            else
+            {
+                return false;
+            }
+
+            if (value.Length == 0) return false;
+            for (int i = 0; i < value.Length; i++)
+                if (value[i] < '0' || value[i] > '9') return false;
+
+            int parsed;
+            if (!Int32.TryParse(value, out parsed) || parsed < 2 || parsed > 200)
+                return false;
+
+            playerLimit = parsed;
+            return true;
+        }
+
         public LauncherBridge()
             : this(null)
         {
