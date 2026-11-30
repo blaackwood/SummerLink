@@ -1,44 +1,110 @@
-﻿# SummerLink
+<p align="center">
+  <img src="assets/banner.svg" alt="SummerLink - community multiplayer for My Summer Car" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Status: beta" src="https://img.shields.io/badge/STATUS-BETA-F28C28?style=for-the-badge&labelColor=14110E">
+  <img alt="Platform: Windows" src="https://img.shields.io/badge/PLATFORM-WINDOWS-F2EBDD?style=for-the-badge&labelColor=14110E">
+  <img alt=".NET Framework" src="https://img.shields.io/badge/.NET-FRAMEWORK-B5532A?style=for-the-badge&labelColor=14110E">
+  <img alt="Language: C#" src="https://img.shields.io/badge/LANGUAGE-C%23-8E3B22?style=for-the-badge&labelColor=14110E">
+</p>
+
+<p align="center">
+  A community multiplayer integration for <i>My Summer Car</i>.
+</p>
+
+<p align="center">
+  <a href="#-overview">Overview</a> ·
+  <a href="#-components">Components</a> ·
+  <a href="#-building-from-source">Build</a> ·
+  <a href="#-releases--automatic-updates">Updates</a> ·
+  <a href="#-documentation">Docs</a> ·
+  <a href="#-third-party-components">Third-party</a> ·
+  <a href="#-license">License</a>
+</p>
+
+---
+
+> [!WARNING]
+> **Beta / experimental.** SummerLink is under active development. Multiplayer behavior, synchronization and performance are still being tested, so don't assume every feature is stable.
+
+## 🚗 Overview
 
 **SummerLink** is an in-development multiplayer project for *My Summer Car*.
 
-The repository contains the C# source for the in-game plugin, launcher, shared protocol, installer source, and smoke tests.
+This repository holds the C# source for the in-game plugin, the launcher, the shared network protocol, the installer and the smoke tests.
 
-> **Status: Beta / experimental.** This project is actively developed. Multiplayer behavior, synchronization, and performance are still being tested; do not assume every feature is stable.
+## 🔧 Components
 
-## Repository layout
+| Folder | What it is |
+| :-- | :-- |
+| [`Plugin/`](Plugin) | In-game integration and synchronization bridges |
+| [`Launcher/`](Launcher) | Windows launcher source |
+| [`Shared/Protocol/`](Shared/Protocol) | Shared network message and state codecs |
+| [`Installer/`](Installer) | Windows setup source |
+| [`Tests/`](Tests) | Protocol and launcher-bridge smoke tests |
+| [`Build/`](Build) | Windows batch build and test entry points |
+| [`Docs/`](Docs) | Selected architecture and protocol notes |
 
-- Plugin/ — in-game integration and synchronization bridges.
-- Launcher/ — Windows launcher source.
-- Shared/Protocol/ — shared network message and state codecs.
-- Installer/ — Windows setup source.
-- Tests/ — protocol and launcher bridge smoke tests.
-- Build/ — Windows batch build and test entry points.
-- Docs/ — selected architecture and protocol notes.
+## 🛠 Building from source
 
-## Build environment
-
-The project targets Windows/.NET Framework and the assemblies shipped with a legitimate installation of My Summer Car and MSCLoader. The game and loader binaries are intentionally not included.
+SummerLink targets Windows / .NET Framework and the assemblies that ship with a legitimate installation of *My Summer Car* and MSCLoader. The game and loader binaries are intentionally **not** included in this repository.
 
 On a Windows development machine with the game and MSCLoader installed at their expected paths:
 
-1. Run Build\BuildAndTest.bat to compile the shared protocol and run smoke tests.
-2. Run Build\BuildPlugin.bat to compile the plugin.
-3. Run Build\BuildLauncher.bat to compile the launcher.
+```bat
+:: 1. Compile the shared protocol and run the smoke tests
+Build\BuildAndTest.bat
 
-The build scripts currently expect the game under the default Steam library path and MSCLoader 1.4.2 under Dependencies\MSCLoader-1.4.2-Extracted\Managed. Adjust those local paths if your installation differs.
+:: 2. Compile the plugin
+Build\BuildPlugin.bat
 
-## Third-party components and attribution
+:: 3. Compile the launcher
+Build\BuildLauncher.bat
+```
 
-SummerLink is its own project and branding, but its current compatibility layer still interoperates with the third-party WreckMP runtime and uses runtime type names/API identifiers exposed by that component. Those identifiers are retained where required for compatibility. WreckMP, MSCLoader, Unity, PlayMaker, Steamworks and My Summer Car remain third-party products; their names, binaries, trademarks, and licenses remain with their respective owners.
+> [!NOTE]
+> The build scripts currently expect the game in the default Steam library path and MSCLoader 1.4.2 at `Dependencies\MSCLoader-1.4.2-Extracted\Managed`. Adjust those local paths if your installation differs.
 
-No third-party game or runtime binaries are vendored in this source repository. Obtain and use those components only through their respective legitimate distribution channels and in accordance with their licenses. This repository does not claim ownership of them.
+## 📦 Releases & automatic updates
 
-## Releases and automatic updates
+GitHub Releases are used for versioned public builds. The launcher checks the latest release and offers an update when a newer version is available.
 
-GitHub Releases will be used for versioned public builds. The launcher checks the latest GitHub Release and offers an update when a newer version is available. The update ZIP contains only MscCoop.dll, MscCoop.Protocol.dll, and the launcher, plus a SHA-256 manifest. A separate elevated helper verifies the manifest, waits for the launcher to exit, refuses to update while My Summer Car is running, backs up the three target files for rollback, and then applies the update. WreckMP, MSCLoader, Steam, and game files are never included in the update ZIP. New installations receive the helper through the setup installer. The first public update is published as a beta release; the feature should remain considered beta until it has been exercised on multiple PCs. The launcher also reads the latest release notes from GitHub. Release notes can include [EN] and [PT-BR] sections, and the launcher remembers the selected language (English by default, Brazilian Portuguese optional).
+- **Small, focused packages.** The update ZIP contains only `MscCoop.dll`, `MscCoop.Protocol.dll` and the launcher, plus a SHA-256 manifest. WreckMP, MSCLoader, Steam and game files are never included.
+- **Safe apply step.** A separate elevated helper verifies the manifest, waits for the launcher to exit, refuses to update while *My Summer Car* is running, and backs up the three target files for rollback before applying the update.
+- **Installer included.** New installations receive the helper through the setup installer.
+- **Release notes in the launcher.** The launcher reads the latest release notes from GitHub. Notes can include `[EN]` and `[PT-BR]` sections, and the launcher remembers your language (English by default, Brazilian Portuguese optional).
 
-## Contributions and licensing
+> [!NOTE]
+> The first public update is published as a beta release. Treat the feature as beta until it has been exercised on multiple PCs.
 
-No open-source license has been granted yet. Unless a license file is added, the source is publicly viewable but reuse, redistribution, and modification are not automatically permitted. Third-party components remain subject to their own licenses.
+## 📚 Documentation
 
+More detail lives in [`Docs/`](Docs):
+
+- [Automatic updates](Docs/Automatic-updates.md)
+- [Protocol v1](Docs/Protocol-v1.md) · [Protocol v2](Docs/Protocol-v2.md)
+- [World sync architecture](Docs/World-Sync-Architecture.md)
+- [Game component map](Docs/Game-Component-Map.md)
+- [Steam integration](Docs/Steam-integration.md)
+- [Launcher UX (0.2.19)](Docs/Launcher-UX-0.2.19.md)
+- Release notes: [v0.2.19](Docs/Release-notes-v0.2.19.md) · [v0.2.20](Docs/Release-notes-v0.2.20.md)
+
+## 🤝 Third-party components
+
+SummerLink is its own project and branding, but its current compatibility layer still interoperates with the third-party **WreckMP** runtime and uses runtime type names and API identifiers exposed by that component. Those identifiers are kept where required for compatibility.
+
+WreckMP, MSCLoader, Unity, PlayMaker, Steamworks and *My Summer Car* remain third-party products. Their names, binaries, trademarks and licenses belong to their respective owners.
+
+No third-party game or runtime binaries are vendored in this repository, and it does not claim ownership of them. Obtain and use those components only through their legitimate distribution channels and in accordance with their licenses. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+
+## 📄 License
+
+No open-source license has been granted yet. Unless a license file is added, the source is publicly viewable, but reuse, redistribution and modification are not automatically permitted. Third-party components remain subject to their own licenses.
+
+---
+
+<p align="center">
+  <img src="assets/icon.svg" alt="SummerLink icon" width="64"><br>
+  <sub>SummerLink is an unofficial community project and is not affiliated with the developers of <i>My Summer Car</i>.</sub>
+</p>

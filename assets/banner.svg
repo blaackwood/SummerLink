@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="SummerLink - community multiplayer for My Summer Car">
+<rect width="1280" height="360" fill="#14110E"/>
+<g opacity="0.14" fill="#F28C28"><polygon points="0,0 220,0 120,360 0,360"/><polygon points="1280,0 1060,0 1160,360 1280,360"/></g>
+<g fill="#F28C28" opacity="0.07"><polygon points="260,0 300,0 200,360 160,360"/><polygon points="1020,0 980,0 1080,360 1120,360"/></g>
+<g transform="translate(201.1 78) scale(1.9)" fill="none" stroke-width="12" stroke-linejoin="miter" stroke-miterlimit="2" stroke-linecap="butt"><path transform="translate(0 0)" d="M38 6 L12 6 L6 12 L6 24 L12 32 L28 32 L34 40 L34 52 L28 58 L2 58" stroke="#F2EBDD"/><path transform="translate(50 0)" d="M6 0 V50 L12 58 H28 L34 50 V0" stroke="#F2EBDD"/><path transform="translate(100 0)" d="M6 64 V6 L20 36 L34 6 V64" stroke="#F2EBDD"/><path transform="translate(150 0)" d="M6 64 V6 L20 36 L34 6 V64" stroke="#F2EBDD"/><path transform="translate(200 0)" d="M34 6 H6 V58 H34 M6 32 H28" stroke="#F2EBDD"/><path transform="translate(250 0)" d="M6 64 V6 H28 L34 12 V26 L28 32 H6 M20 32 L34 64" stroke="#F2EBDD"/><path transform="translate(300 0)" d="M6 0 V58 H38" stroke="#F28C28"/><path transform="translate(350 0)" d="M6 0 V64" stroke="#F28C28"/><path transform="translate(372 0)" d="M6 64 V0 L34 64 V0" stroke="#F28C28"/><path transform="translate(422 0)" d="M6 0 V64 M34 0 L8 34 L34 64" stroke="#F28C28"/></g>
+<text x="640" y="256" text-anchor="middle" style="font-family:'Arial Narrow','Helvetica Neue',Arial,sans-serif;font-weight:700;font-size:20px;letter-spacing:9px;fill:#B8AE98">COMMUNITY MULTIPLAYER FOR MY SUMMER CAR</text>
+<rect x="540" y="284" width="200" height="30" rx="4" fill="none" stroke="#F28C28" stroke-width="2"/>
+<text x="640" y="305" text-anchor="middle" style="font-family:'Arial Narrow','Helvetica Neue',Arial,sans-serif;font-weight:700;font-size:15px;letter-spacing:6px;fill:#F28C28">BETA</text>
+<rect y="344" width="1280" height="4" fill="#8E3B22"/><rect y="348" width="1280" height="4" fill="#B5532A"/><rect y="352" width="1280" height="8" fill="#F28C28"/>
+</svg>

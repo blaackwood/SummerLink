@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="SummerLink icon">
+<rect width="512" height="512" rx="96" fill="#14110E"/>
+<g transform="translate(118.4 145.6) scale(3.2)" fill="none" stroke-width="12" stroke-linejoin="miter" stroke-miterlimit="2" stroke-linecap="butt">
+<path d="M38 6 L12 6 L6 12 L6 24 L12 32 L28 32 L34 40 L34 52 L28 58 L2 58" stroke="#F2EBDD"/><path transform="translate(48 0)" d="M6 0 V58 H38" stroke="#F28C28"/></g>
+<rect x="118.4" y="376.4" width="275.2" height="12" fill="#F28C28"/>
+</svg>
