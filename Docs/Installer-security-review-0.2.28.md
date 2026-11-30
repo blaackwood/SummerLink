@@ -56,3 +56,16 @@ The exact `winhttp.dll` hash appears in a public mod-loader archive and is ident
 - On machines requiring a per-machine WreckMP package, the existing consent prompt, HTTPS host/port allowlist, bounded download and structural validation remain in force. The downloaded package still includes six files, as required by the upstream runtime distribution.
 - Removing unused embedded content is a reduction in attack surface and package contents, not proof that Bkav or SecureAge will clear the detection.
 - Do not publish 0.2.28 until its own VirusTotal scan and vendor review are considered. The 0.2.27 result does not apply to the new binary.
+
+## VirusTotal result for 0.2.28 — 2026-11-30
+
+The user supplied a new VirusTotal analysis for the exact local 0.2.28 SHA-256 above. Result: **2/67 detections**. Bkav Pro reports `W32.Malware.17EC0A93`; SecureAge reports `Malicious`; the other 65 engines report no detection or could not process/timeout. The previous 0.2.27 analysis also showed 2/67 (Bkav `W32.Malware.2F60A1AE` and SecureAge `Malicious`). The Bkav label changed, but the number of detecting vendors did not. This does not establish whether the finding is a false positive or identify a root cause.
+
+Vendor follow-up channels:
+
+- SecureAge's official false-positive form is limited to 30 MB. The 0.2.28 executable is 34,372,096 bytes, so the official support channel `catchpulse@secureage.com` should be asked for an alternate secure submission method. The false-positive form is available at `https://uav.secureage.com/falsepositive/index.php`.
+- Bkav's official website lists `bkav@bkav.com` as its contact email. Its public instructions for uploading samples through the Bkav Pro submission page are for licensed customers, so the general contact should be asked for an appropriate review route if the sender does not have a Bkav Pro license.
+
+## Code-signing eligibility review
+
+SignPath Foundation advertises free code signing for qualifying open-source projects, but its current policy requires an OSI-approved license for all components and excludes proprietary code. The repository's current `LICENSE` is a custom restrictive freeware license and explicitly says that SummerLink is not open source under OSI-approved terms. The project therefore does **not** currently qualify under those published conditions. Relicensing is a maintainer decision with legal and third-party-license implications; do not change the repository license solely to pursue signing without a deliberate review of ownership and all bundled dependencies.
