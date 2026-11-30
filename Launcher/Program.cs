@@ -474,6 +474,14 @@ namespace MscCoop.Launcher
             };
         }
 
+        public void SetCaption(string value)
+        {
+            Text = value;
+            Size sz = TextRenderer.MeasureText(value, Font, new Size(1000, 100), TextFormatFlags.NoPadding);
+            Size = new Size(sz.Width + 6, 52);
+            Invalidate();
+        }
+
         public bool Active
         {
             get { return _active; }
@@ -836,7 +844,7 @@ namespace MscCoop.Launcher
         private const int W = 1040;
         private const int H = 620;
         private const int HeaderH = 108;
-        private const string Version = "0.2.18";
+        private const string Version = "0.2.19";
 
         private readonly string _root;
         private readonly string _inbox;
@@ -849,10 +857,21 @@ namespace MscCoop.Launcher
         private CardPanel _statusCard;
         private Bitmap _backdrop;
         private TextBox _lobbyCodeInput;
+        private CardPanel _createChoicePanel;
+        private FlatButton _createButton;
+        private FlatButton _newWorldButton;
+        private FlatButton _continueWorldButton;
+        private FlatButton _confirmNewWorldButton;
+        private FlatButton _backCreateButton;
+        private FlatButton _languageButton;
+        private TextBox _changelogText;
+        private bool _confirmFreshWorld;
+        private bool _english = true;
+        private string _languagePath;
         private Label _lobbyCodeValue;
         private string _lobbyCode = String.Empty;
 
-        private string _statusText = "Jogo ainda n\u00e3o conectado ao launcher";
+        private string _statusText = "Game not connected to launcher yet";
         private string _steamText = "-";
         private string _gameText = "-";
         private string _friendText = "N\u00e3o conectado";
@@ -881,6 +900,8 @@ namespace MscCoop.Launcher
 
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             _root = Path.Combine(local, "MSC-Coop");
+            _languagePath = Path.Combine(_root, "language.ini");
+            _english = !String.Equals(ReadLanguage(), "pt-BR", StringComparison.OrdinalIgnoreCase);
             _inbox = Path.Combine(_root, "Inbox");
             _statusPath = Path.Combine(_root, "status.ini");
             Directory.CreateDirectory(_inbox);
@@ -938,7 +959,7 @@ namespace MscCoop.Launcher
 
         private void BuildInterface()
         {
-            string[] names = new string[] { "JOGO", "NOVIDADES" };
+            string[] names = new string[] { T("JOGO", "GAME"), T("NOVIDADES", "NEWS") };
             int x = 214;
             for (int i = 0; i < names.Length; i++)
             {
@@ -950,6 +971,11 @@ namespace MscCoop.Launcher
                 _tabs[i] = tab;
                 x += tab.Width + 40;
             }
+
+             _languageButton = new FlatButton(_english ? "PT-BR" : "EN", Theme.Blue, Theme.BlueHot, 12);
+            _languageButton.SetBounds(W - 188, 14, 76, 28);
+            _languageButton.Click += delegate { ToggleLanguage(); };
+            Controls.Add(_languageButton);
 
             CaptionButton min = new CaptionButton(false);
             min.Location = new Point(W - 88, 0);
@@ -981,10 +1007,10 @@ namespace MscCoop.Launcher
                 Theme.Label(g, "MY SUMMER CAR MULTIPLAYER", Theme.F(13, FontStyle.Bold),
                     new Rectangle(12, 278, b.Width - 24, 20), Color.FromArgb(206, 216, 230),
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                Theme.Label(g, "Entre no My Summer Car com seu amigo usando uma sala compartilhada. Crie ou entre em uma partida pelo SummerLink.",
+                Theme.Label(g, T("Entre no My Summer Car com seu amigo usando uma sala compartilhada. Crie ou entre em uma partida pelo SummerLink.", "Play My Summer Car with a friend through a shared lobby. Create a lobby or join an existing session with SummerLink."),
                     Theme.F(16, FontStyle.Regular), new Rectangle(32, 304, b.Width - 64, 88),
                     Color.FromArgb(230, 234, 240), TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
-                Theme.Label(g, "Use sempre o SummerLink Launcher para iniciar o jogo, criar uma sala ou entrar na partida.",
+                Theme.Label(g, T("Use sempre o SummerLink Launcher para iniciar o jogo, criar uma sala ou entrar na partida.", "Always use the SummerLink Launcher to start the game, create a lobby, or join a session."),
                     Theme.F(14, FontStyle.Regular), new Rectangle(32, 404, b.Width - 64, 48),
                     Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
             };
@@ -998,16 +1024,16 @@ namespace MscCoop.Launcher
             launch.FooterText = "Multiplayer";
             launch.Content = delegate(Graphics g, Rectangle b)
             {
-                Theme.Label(g, "MY SUMMER CAR", Theme.F(32, FontStyle.Bold),
+                Theme.Label(g, T("MY SUMMER CAR", "MY SUMMER CAR"), Theme.F(32, FontStyle.Bold),
                     new Rectangle(0, 20, b.Width, 46), Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 Theme.Label(g, _statusText, Theme.F(14, FontStyle.Bold),
                     new Rectangle(26, 68, b.Width - 52, 28), Theme.Gold,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-                Theme.Label(g, "Abra o jogo, crie uma sala para voce e um amigo ou entre com o codigo da sala.",
+                Theme.Label(g, T("Abra o jogo, crie uma sala para voce e um amigo ou entre com o codigo da sala.", "Open the game, create a lobby for you and a friend, or join with a lobby code."),
                     Theme.F(14, FontStyle.Regular), new Rectangle(34, 103, b.Width - 68, 42),
                     Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
-                Theme.Label(g, "CODIGO DA SALA", Theme.F(12, FontStyle.Bold),
+                if (_createChoicePanel == null || !_createChoicePanel.Visible) Theme.Label(g, T("CODIGO DA SALA", "LOBBY CODE"), Theme.F(12, FontStyle.Bold),
                     new Rectangle(30, 274, 250, 22), Theme.Muted,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             };
@@ -1015,15 +1041,15 @@ namespace MscCoop.Launcher
             _pages[0].Add(launch);
             _lobbyCard = launch;
 
-            FlatButton play = new FlatButton("ABRIR JOGO", Theme.Blue, Theme.BlueHot, 19);
+            FlatButton play = new FlatButton(T("ABRIR JOGO", "PLAY GAME"), Theme.Blue, Theme.BlueHot, 19);
             play.SetBounds(30, 153, 456, 46);
             play.Click += delegate { LaunchGame(); RefreshStatus(); };
             launch.Controls.Add(play);
 
-            FlatButton create = new FlatButton("CRIAR SALA", Theme.Play, Theme.PlayHot, 18);
-            create.SetBounds(30, 211, 210, 46);
-            create.Click += delegate { CreateSummerLinkLobby(); };
-            launch.Controls.Add(create);
+             _createButton = new FlatButton(T("CRIAR SALA", "CREATE LOBBY"), Theme.Play, Theme.PlayHot, 18);
+            _createButton.SetBounds(30, 211, 210, 46);
+            _createButton.Click += delegate { ShowCreateChoicePanel(!_createChoicePanel.Visible); };
+            launch.Controls.Add(_createButton);
 
             _lobbyCodeInput = new TextBox();
             _lobbyCodeInput.SetBounds(252, 211, 150, 46);
@@ -1035,7 +1061,7 @@ namespace MscCoop.Launcher
             _lobbyCodeInput.Font = new Font("Segoe UI", 16F, FontStyle.Bold, GraphicsUnit.Pixel);
             launch.Controls.Add(_lobbyCodeInput);
 
-            FlatButton join = new FlatButton("ENTRAR", Theme.Orange, Theme.OrangeHot, 16);
+            FlatButton join = new FlatButton(T("ENTRAR", "JOIN"), Theme.Orange, Theme.OrangeHot, 16);
             join.SetBounds(414, 211, 72, 46);
             join.Click += delegate { JoinSummerLinkLobby(); };
             launch.Controls.Add(join);
@@ -1049,17 +1075,51 @@ namespace MscCoop.Launcher
             _lobbyCodeValue.TextAlign = ContentAlignment.MiddleLeft;
             launch.Controls.Add(_lobbyCodeValue);
 
-            FlatButton copy = new FlatButton("COPIAR", Theme.Blue, Theme.BlueHot, 14);
+            FlatButton copy = new FlatButton(T("COPIAR", "COPY"), Theme.Blue, Theme.BlueHot, 14);
             copy.SetBounds(382, 299, 104, 36);
             copy.Click += delegate { CopyLobbyCode(); };
             launch.Controls.Add(copy);
+
+            _createChoicePanel = new CardPanel();
+            _createChoicePanel.Location = new Point(18, 260);
+            _createChoicePanel.Size = new Size(480, 112);
+            _createChoicePanel.FooterHeight = 0;
+            _createChoicePanel.Content = delegate(Graphics g, Rectangle b)
+            {
+                string heading = _confirmFreshWorld ? T("CONFIRMAR NOVO MUNDO", "CONFIRM NEW WORLD") : T("ESCOLHA COMO DESEJA JOGAR", "CHOOSE HOW TO PLAY");
+                string detail = _confirmFreshWorld
+                    ? T("O save atual do host sera arquivado antes de iniciar um mundo limpo.", "The host's current save will be archived before a clean world starts.")
+                    : T("Novo mundo arquiva o save atual do host. Continuar preserva o progresso.", "New world archives the host current save. Continue keeps your progress.");
+                Theme.Label(g, heading, Theme.F(14, FontStyle.Bold), new Rectangle(14, 8, b.Width - 28, 22), Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                Theme.Label(g, detail, Theme.F(11, FontStyle.Regular), new Rectangle(14, 31, b.Width - 28, 30), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+            };
+            _createChoicePanel.Visible = false;
+            _newWorldButton = new FlatButton(T("NOVO MUNDO", "NEW WORLD"), Theme.Danger, Theme.DangerHot, 13);
+            _newWorldButton.SetBounds(14, 70, 218, 32);
+            _newWorldButton.Click += delegate { _confirmFreshWorld = true; UpdateCreateChoicePanel(); };
+            _createChoicePanel.Controls.Add(_newWorldButton);
+            _continueWorldButton = new FlatButton(T("CONTINUAR MUNDO ATUAL", "CONTINUE CURRENT WORLD"), Theme.Play, Theme.PlayHot, 12);
+            _continueWorldButton.SetBounds(244, 70, 218, 32);
+            _continueWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch("CREATE_SUMMERLINK_LOBBY"); };
+            _createChoicePanel.Controls.Add(_continueWorldButton);
+            _confirmNewWorldButton = new FlatButton(T("CONFIRMAR E CRIAR", "CONFIRM & CREATE"), Theme.Danger, Theme.DangerHot, 13);
+            _confirmNewWorldButton.SetBounds(14, 70, 218, 32);
+            _confirmNewWorldButton.Visible = false;
+            _confirmNewWorldButton.Click += delegate { ShowCreateChoicePanel(false); QueueThenLaunch("CREATE_SUMMERLINK_LOBBY_NEW"); };
+            _createChoicePanel.Controls.Add(_confirmNewWorldButton);
+            _backCreateButton = new FlatButton(T("VOLTAR", "BACK"), Theme.Blue, Theme.BlueHot, 13);
+            _backCreateButton.SetBounds(244, 70, 218, 32);
+            _backCreateButton.Visible = false;
+            _backCreateButton.Click += delegate { _confirmFreshWorld = false; UpdateCreateChoicePanel(); };
+            _createChoicePanel.Controls.Add(_backCreateButton);
+            launch.Controls.Add(_createChoicePanel);
 
             CardPanel status = new CardPanel();
             status.Location = new Point(492, 510);
             status.Size = new Size(516, 70);
             status.Content = delegate(Graphics g, Rectangle b)
             {
-                string[] caps = new string[] { "Steam", "Jogo", "Sala", "Multiplayer" };
+                string[] caps = new string[] { "Steam", T("Jogo", "Game"), T("Sala", "Lobby"), "Multiplayer" };
                 string code = String.IsNullOrEmpty(_lobbyCode) ? "--" : _lobbyCode;
                 string[] vals = new string[] { _steamText, _gameText, code, _friendText };
                 Color[] cols = new Color[] { _steamColor, _gameColor, Theme.Gold, _friendColor };
@@ -1085,7 +1145,7 @@ namespace MscCoop.Launcher
             card.FooterText = "Changelog";
             card.Content = delegate(Graphics g, Rectangle b)
             {
-                Theme.Label(g, "NOVIDADES", Theme.F(30, FontStyle.Bold), new Rectangle(32, 18, 600, 40),
+                Theme.Label(g, T("NOVIDADES", "NEWS"), Theme.F(30, FontStyle.Bold), new Rectangle(32, 18, 600, 40),
                     Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             };
             Controls.Add(card);
@@ -1100,7 +1160,8 @@ namespace MscCoop.Launcher
             text.ForeColor = Color.FromArgb(214, 219, 226);
             text.Font = new Font("Consolas", 15F, FontStyle.Regular, GraphicsUnit.Pixel);
             text.SetBounds(34, 70, 906, 370);
-            text.Text = ReadChangelog();
+            _changelogText = text;
+            text.Text = SelectReleaseNotes(_lastReleaseBody);
             card.Controls.Add(text);
         }
 
@@ -1121,6 +1182,13 @@ namespace MscCoop.Launcher
                     JavaScriptSerializer serializer = new JavaScriptSerializer();
                     Dictionary<string, object> release = serializer.Deserialize<Dictionary<string, object>>(json);
                     string tag = Convert.ToString(release["tag_name"]).Trim();
+                    string releaseBody = release.ContainsKey("body") ? Convert.ToString(release["body"]) : String.Empty;
+                    _lastReleaseBody = releaseBody;
+                    if (!String.IsNullOrWhiteSpace(releaseBody))
+                    {
+                        string notes = SelectReleaseNotes(releaseBody);
+                        try { BeginInvoke((MethodInvoker)delegate { if (!IsDisposed && _changelogText != null) _changelogText.Text = notes; }); } catch { }
+                    }
                     string remoteVersion = tag.TrimStart('v', 'V');
                     Version latest, current;
                     if (!System.Version.TryParse(remoteVersion, out latest) || !System.Version.TryParse(Version.Split('-')[0], out current) || latest <= current)
@@ -1141,9 +1209,9 @@ namespace MscCoop.Launcher
                     {
                         if (IsDisposed || IsProcessRunning("mysummercar")) return;
                         DialogResult answer = MessageBox.Show(this,
-                            "Uma nova versao do SummerLink (" + tag + ") esta disponivel." + Environment.NewLine +
-                            "Deseja baixar e instalar agora? O jogo precisa estar fechado.",
-                            "Atualizacao do SummerLink", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                            T("Uma nova versao do SummerLink (" + tag + ") esta disponivel." + Environment.NewLine + "Deseja baixar e instalar agora? O jogo precisa estar fechado.",
+                              "A new SummerLink version (" + tag + ") is available." + Environment.NewLine + "Download and install it now? The game must be closed."),
+                            T("Atualizacao do SummerLink", "SummerLink update"), MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                         if (answer != DialogResult.Yes) return;
                         System.Threading.ThreadPool.QueueUserWorkItem(delegate
                         {
@@ -1320,11 +1388,11 @@ namespace MscCoop.Launcher
             }
 
             // build tag (top right, under the window buttons)
-            Theme.Label(g, "SUMMERLINK BETA  " + Version, Theme.F(13, FontStyle.Bold), new Rectangle(W - 360, 58, 328, 22),
+            Theme.Label(g, T("SUMMERLINK BETA  ", "SUMMERLINK BETA  ") + Version, Theme.F(13, FontStyle.Bold), new Rectangle(W - 360, 58, 328, 22),
                 Theme.Gold, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
 
             // footer
-            Theme.Label(g, "MSC Coop \u00e9 um projeto independente.", Theme.F(13, FontStyle.Regular), new Rectangle(36, H - 33, 500, 24),
+            Theme.Label(g, T("MSC Coop e um projeto independente.", "An independent multiplayer project."), Theme.F(13, FontStyle.Regular), new Rectangle(36, H - 33, 500, 24),
                 Color.FromArgb(158, 166, 178), TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
 
             using (Pen p = new Pen(Color.FromArgb(48, 58, 72), 1f))
@@ -1355,19 +1423,81 @@ namespace MscCoop.Launcher
             RefreshStatus();
         }
 
-        private void CreateSummerLinkLobby()
+        private string ReadLanguage()
         {
-            DialogResult choice = MessageBox.Show(this,
-                "Como deseja iniciar a partida?\r\n\r\n" +
-                "SIM  - NOVO MUNDO: arquiva o save atual do host e inicia um mundo limpo.\r\n\r\n" +
-                "NAO  - CONTINUAR: mantem o mundo e o progresso atuais.\r\n\r\n" +
-                "CANCELAR: volta sem criar a sala.",
-                "MSC Coop - Criar sala", MessageBoxButtons.YesNoCancel,
-                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-            if (choice == DialogResult.Yes)
-                QueueThenLaunch("CREATE_SUMMERLINK_LOBBY_NEW");
-            else if (choice == DialogResult.No)
-                QueueThenLaunch("CREATE_SUMMERLINK_LOBBY");
+            try { if (File.Exists(_languagePath)) return File.ReadAllText(_languagePath).Trim(); } catch { }
+            return "en";
+        }
+
+        private string T(string portuguese, string english)
+        {
+            return _english ? english : portuguese;
+        }
+
+        private void ToggleLanguage()
+        {
+            _english = !_english;
+            try { File.WriteAllText(_languagePath, _english ? "en" : "pt-BR", new UTF8Encoding(false)); } catch { }
+            if (_languageButton != null) _languageButton.Text = _english ? "PT-BR" : "EN";
+            if (_tabs[0] != null) _tabs[0].SetCaption(T("JOGO", "GAME"));
+            if (_tabs[1] != null) _tabs[1].SetCaption(T("NOVIDADES", "NEWS"));
+            TranslateControlTree(this);
+            if (_createChoicePanel != null) _createChoicePanel.Invalidate();
+            if (_changelogText != null && !String.IsNullOrWhiteSpace(_lastReleaseBody))
+                _changelogText.Text = SelectReleaseNotes(_lastReleaseBody);
+            Invalidate(true);
+        }
+
+        private void TranslateControlTree(Control parent)
+        {
+            for (int i = 0; i < parent.Controls.Count; i++)
+            {
+                Control c = parent.Controls[i];
+                string pt = c.Text;
+                if (pt == "ABRIR JOGO" || pt == "PLAY GAME") c.Text = T("ABRIR JOGO", "PLAY GAME");
+                else if (c == _createButton) c.Text = _createChoicePanel != null && _createChoicePanel.Visible ? T("CANCELAR", "CANCEL") : T("CRIAR SALA", "CREATE LOBBY");
+                else if (pt == "CRIAR SALA" || pt == "CREATE LOBBY") c.Text = T("CRIAR SALA", "CREATE LOBBY");
+                else if (pt == "ENTRAR" || pt == "JOIN") c.Text = T("ENTRAR", "JOIN");
+                else if (pt == "COPIAR" || pt == "COPY") c.Text = T("COPIAR", "COPY");
+                else if (pt == "NOVO MUNDO" || pt == "NEW WORLD") c.Text = T("NOVO MUNDO", "NEW WORLD");
+                else if (pt == "CONTINUAR MUNDO ATUAL" || pt == "CONTINUE CURRENT WORLD") c.Text = T("CONTINUAR MUNDO ATUAL", "CONTINUE CURRENT WORLD");
+                else if (pt == "CONFIRMAR E CRIAR" || pt == "CONFIRM & CREATE") c.Text = T("CONFIRMAR E CRIAR", "CONFIRM & CREATE");
+                else if (pt == "VOLTAR" || pt == "BACK") c.Text = T("VOLTAR", "BACK");
+                TranslateControlTree(c);
+            }
+        }
+
+        private string _lastReleaseBody = String.Empty;
+        private string SelectReleaseNotes(string body)
+        {
+            if (String.IsNullOrWhiteSpace(body)) body = ReadChangelog();
+            string begin = _english ? "[EN]" : "[PT-BR]";
+            string end = _english ? "[/EN]" : "[/PT-BR]";
+            int a = body.IndexOf(begin, StringComparison.OrdinalIgnoreCase);
+            int b = a >= 0 ? body.IndexOf(end, a + begin.Length, StringComparison.OrdinalIgnoreCase) : -1;
+            if (a >= 0 && b > a) return body.Substring(a + begin.Length, b - a - begin.Length).Trim();
+            return body.Trim();
+        }
+
+        private void ShowCreateChoicePanel(bool show)
+        {
+            _confirmFreshWorld = false;
+            if (_createChoicePanel != null) _createChoicePanel.Visible = show;
+            if (_lobbyCodeInput != null) _lobbyCodeInput.Visible = !show;
+            if (_lobbyCodeValue != null) _lobbyCodeValue.Visible = !show;
+            if (_createButton != null) _createButton.Text = show ? T("CANCELAR", "CANCEL") : T("CRIAR SALA", "CREATE LOBBY");
+            if (_createChoicePanel != null) UpdateCreateChoicePanel();
+            if (show) SetTransientStatus(T("Escolha como deseja iniciar a sala.", "Choose how to start your lobby."));
+        }
+
+        private void UpdateCreateChoicePanel()
+        {
+            if (_newWorldButton == null) return;
+            _newWorldButton.Visible = !_confirmFreshWorld;
+            _continueWorldButton.Visible = !_confirmFreshWorld;
+            _confirmNewWorldButton.Visible = _confirmFreshWorld;
+            _backCreateButton.Visible = _confirmFreshWorld;
+            _createChoicePanel.Invalidate();
         }
         private void JoinSummerLinkLobby()
         {
@@ -1521,25 +1651,25 @@ namespace MscCoop.Launcher
                 gameRunning ? "My Summer Car iniciado; aguardando a sessão SummerLink..." :
                 "SummerLink pronto. Inicie por este launcher.") :
                 (gameRunning ? "My Summer Car iniciado; aguardando MSC Coop 0.2.16..." :
-                "Pronto para iniciar pelo MSC Coop Launcher.");
+                T("Pronto para iniciar pelo MSC Coop Launcher.", "Ready to start from the SummerLink Launcher."));
             if (DateTime.UtcNow > _transientUntil)
                 _statusText = TrStatus(status);
 
-            _steamText = steamRunning ? "Ativa" : "Offline";
+            _steamText = steamRunning ? T("Ativa", "Online") : T("Offline", "Offline");
             _steamColor = steamRunning ? Theme.Good : Theme.Bad;
-            _gameText = gameRunning ? "Rodando" : "Fechado";
+            _gameText = gameRunning ? T("Rodando", "Running") : T("Fechado", "Closed");
             _gameColor = gameRunning ? Theme.Good : Theme.Muted;
 
             string connection = Get(values, "connected", "0");
             bool modLoaded = gameRunning && statusCurrent;
             if (connection == "1")
-                _friendText = "Conectado";
+                _friendText = T("Conectado", "Connected");
             else if (gameRunning && modLoaded)
-                _friendText = "Aguardando lobby";
+                _friendText = T("Aguardando lobby", "Waiting for lobby");
             else if (gameRunning)
-                _friendText = "Carregando SummerLink";
+                _friendText = T("Carregando SummerLink", "Loading SummerLink");
             else
-                _friendText = "Pronto para iniciar";
+                _friendText = T("Pronto para iniciar", "Ready to start");
             _friendColor = connection == "1" ? Theme.Good : Theme.Muted;
 
             string signature = _statusText + "|" + _steamText + "|" + _gameText + "|" + _friendText + "|" + _lobbyCode;
@@ -1572,7 +1702,18 @@ namespace MscCoop.Launcher
                     : "O jogo nao iniciou; configuracao original restaurada.");
             }
         }
-        private static string TrStatus(string s) { string p = "Steam connected as "; if (s != null && s.StartsWith(p)) return "Steam conectada como " + s.Substring(p.Length); return s; } private Dictionary<string, string> ReadIni(string path)
+        private string TrStatus(string s)
+        {
+            if (String.IsNullOrEmpty(s)) return s;
+            if (s.StartsWith("Steam connected as ", StringComparison.Ordinal)) return T("Steam conectada como ", "Steam connected as ") + s.Substring(20);
+            if (s.IndexOf("Multiplayer pronto. Crie ou entre em uma sala pelo launcher.", StringComparison.OrdinalIgnoreCase) >= 0)
+                return T("Multiplayer pronto. Crie ou entre em uma sala pelo launcher.", "Multiplayer is ready. Create or join a lobby from the launcher.");
+            if (s.IndexOf("SummerLink pronto", StringComparison.OrdinalIgnoreCase) >= 0)
+                return T("SummerLink pronto. Inicie por este launcher.", "SummerLink is ready. Start the game from this launcher.");
+            if (s.IndexOf("My Summer Car iniciado; aguardando", StringComparison.OrdinalIgnoreCase) >= 0)
+                return T("My Summer Car iniciado; aguardando a sessao SummerLink...", "My Summer Car started; waiting for the SummerLink session...");
+            return s;
+        } private Dictionary<string, string> ReadIni(string path)
         {
             Dictionary<string, string> result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try

@@ -1,34 +1,18 @@
-﻿SUMMERLINK BETA 0.2.16-dev
-===================
+﻿SUMMERLINK 0.2.19 BETA
+=====================
 
-INSTALADOR UNICO
-----------------
-- MSC-Coop-Setup instala automaticamente MSCLoader 1.4.2, componente multiplayer integrado (versao 0.2.15) e MSC Coop.
-- MSCLoader e baixado do release oficial do GitHub e validado por SHA-256.
-- componente multiplayer integrado (versao 0.2.15) e baixado diretamente dos servidores oficiais Maceeiko Development.
-- A versao componente multiplayer e fixada em 0.2.15 nesta versao do setup para manter os dois computadores compativeis.
-- Nenhum launcher externo do componente multiplayer ou instalador separado do MSCLoader precisa ser aberto pelo jogador.
-- Um atalho MSC Coop e criado na Area de Trabalho e no menu Iniciar.
+[EN]
+- Replaced the create-lobby popup with an in-launcher flow.
+- Added a separate confirmation step before starting a new world.
+- The warning clearly explains that the host's current save is archived.
+- Added an English / Brazilian Portuguese language switch. English is the default; the choice is saved.
+- The News tab now loads release notes from the latest GitHub release.
+[/EN]
 
-PRESERVACAO
------------
-- Arquivos substituidos sao copiados para AppData\Local\MSC-Coop\Backups.
-- Mods existentes em Documentos/AppData sao mesclados na pasta Mods do jogo sem sobrescrever arquivos existentes.
-- Saves nao sao lidos, movidos, apagados ou alterados.
-- As opcoes skipIntro e skipConfigScreen existentes sao preservadas.
-- O launcher usa a configuracao Doorstop temporariamente para componente multiplayer e restaura o arquivo original ao terminar.
-
-MENU E MULTIPLAYER
-------------------
-- Mantem o menu MSC Coop dentro da cena 3D original, com o personagem e a Satsuma.
-- Mantem os filtros para ocultar os botoes/rodape nativos do componente multiplayer por baixo do menu MSC Coop.
-- componente multiplayer permanece autoridade da rede dos sistemas vanilla que implementa.
-- MSC Coop acrescenta o fluxo de lobby, controles e perfil/skin.
-
-VALIDACAO
----------
-- Plugin 0.2.15.0 e launcher 0.2.15-dev compilados.
-- 135 testes de protocolo e 11 de launcher/IPC aprovados.
-- Self-test do instalador concluido em pasta temporaria; todos os arquivos obrigatorios foram encontrados.
-- Preferencias skipIntro/skipConfigScreen preservadas no self-test.
-- Multiplayer real em dois computadores e aparencia final do menu ainda precisam de teste visual/funcional.
+[PT-BR]
+- Substituimos o popup de criar sala por um painel integrado ao launcher.
+- Adicionamos uma etapa separada de confirmacao antes de iniciar um mundo novo.
+- O aviso explica claramente que o save atual do host sera arquivado.
+- Adicionamos a troca de idioma entre ingles e portugues brasileiro. Ingles e o padrao; a escolha fica salva.
+- A aba Novidades agora carrega as notas da ultima versao diretamente do GitHub.
+[/PT-BR]
