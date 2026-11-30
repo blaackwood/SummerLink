@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101923">
+  <meta id="page-description" name="description" content="Official SummerLink downloads, release information and SHA-256 file checksums.">
+  <title id="page-title">Download SummerLink — Official Downloads</title>
+  <link rel="icon" href="assets/summerlink-logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="downloads.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="assets/summerlink-logo.png" alt="SummerLink">SUMMER<span>LINK</span></a>
+    <nav aria-label="Main navigation">
+      <a href="index.html#features" data-i18n="navFeatures">FEATURES</a>
+      <a href="downloads.html" aria-current="page" data-i18n="navDownloads">DOWNLOADS</a>
+      <a href="index.html#news" data-i18n="navNews">NEWS</a>
+      <a href="index.html#guide" data-i18n="navGuide">GETTING STARTED</a>
+    </nav>
+    <button id="lang" type="button" aria-label="Change language">PT-BR</button>
+  </header>
+
+  <main class="downloads-main">
+    <section class="downloads-hero">
+      <small data-i18n="eyebrow">OFFICIAL SUMMERLINK DOWNLOADS</small>
+      <h1 data-i18n-html="title">Get on the road.<br><em>Bring your friends.</em></h1>
+      <p data-i18n="intro">Choose the package that matches your installation. Downloads are served directly from the official SummerLink GitHub release.</p>
+      <div class="release-line">
+        <span class="release-pill" data-i18n="latestRelease">LATEST RELEASE</span>
+        <strong id="release-version">v0.2.24</strong>
+        <span id="release-date">30 Nov 2026</span>
+      </div>
+    </section>
+
+    <section class="download-cards" id="files">
+      <article class="download-card" id="installer-card">
+        <div class="card-topline">
+          <span class="package-kind" data-i18n="newInstall">NEW INSTALLATION</span>
+          <span class="recommended" data-i18n="recommended">RECOMMENDED</span>
+        </div>
+        <h2 data-i18n="installerTitle">Full installer</h2>
+        <p data-i18n="installerDescription">For players installing SummerLink for the first time. Includes the components needed for setup.</p>
+        <div class="file-name" id="installer-name">SummerLink-Setup-0.2.24.exe</div>
+        <div class="file-size"><span data-i18n="fileSize">File size</span><strong id="installer-size">32.2 MB</strong></div>
+        <a class="btn download-button" id="installer-download" href="https://github.com/blaackwood/SummerLink/releases/download/v0.2.24/SummerLink-Setup-0.2.24.exe" data-i18n="downloadInstaller">DOWNLOAD INSTALLER ↓</a>
+        <div class="hash-block">
+          <div class="hash-heading"><span>SHA-256</span><button class="copy-hash" type="button" data-copy="installer-hash" data-i18n="copyHash">COPY HASH</button></div>
+          <code class="hash-value" id="installer-hash">dadae151a4c1638413bf3d1589571f7244d104e36a5d650bf78fde250dcf8588</code>
+        </div>
+      </article>
+
+      <article class="download-card" id="update-card">
+        <div class="card-topline">
+          <span class="package-kind" data-i18n="existingInstall">EXISTING INSTALLATION</span>
+          <span class="optional" data-i18n="manualOption">MANUAL OPTION</span>
+        </div>
+        <h2 data-i18n="updateTitle">Update package</h2>
+        <p data-i18n="updateDescription">For players who already have SummerLink installed. The launcher can also check for updates automatically.</p>
+        <div class="file-name" id="update-name">SummerLink-update.zip</div>
+        <div class="file-size"><span data-i18n="fileSize">File size</span><strong id="update-size">125.1 KB</strong></div>
+        <a class="btn ghost download-button" id="update-download" href="https://github.com/blaackwood/SummerLink/releases/download/v0.2.24/SummerLink-update.zip" data-i18n="downloadUpdate">DOWNLOAD UPDATE ↓</a>
+        <div class="hash-block">
+          <div class="hash-heading"><span>SHA-256</span><button class="copy-hash" type="button" data-copy="update-hash" data-i18n="copyHash">COPY HASH</button></div>
+          <code class="hash-value" id="update-hash">bcca4e0e9e76a9e18ddf84cfd60c50ea505300862d15fd021350525ae473d4ee</code>
+        </div>
+      </article>
+    </section>
+
+    <section class="verify-section">
+      <div>
+        <small data-i18n="verifyEyebrow">FILE INTEGRITY</small>
+        <h2 data-i18n="verifyTitle">Check your download.</h2>
+        <p data-i18n="verifyText">A SHA-256 checksum is a unique fingerprint of a file. After downloading, calculate the checksum on your PC and compare it with the value shown above. Matching values mean the file is identical to the official release.</p>
+      </div>
+      <div class="verify-code">
+        <span data-i18n="windowsCommand">WINDOWS POWERSHELL COMMAND</span>
+        <code id="verify-command">Get-FileHash ".\SummerLink-Setup-0.2.24.exe" -Algorithm SHA256</code>
+        <button class="copy-hash" type="button" data-copy="verify-command" data-i18n="copyCommand">COPY COMMAND</button>
+      </div>
+      <p class="security-note" data-i18n="securityNote">Important: a matching SHA-256 confirms file integrity; it does not prove that a file is malware-free or replace antivirus scanning. Only download SummerLink from this official website or the official GitHub repository.</p>
+    </section>
+
+    <section class="install-steps">
+      <small data-i18n="stepsEyebrow">FIRST TIME INSTALLING?</small>
+      <h2 data-i18n="stepsTitle">Three steps to get started.</h2>
+      <div class="steps-grid">
+        <article><b>01</b><h3 data-i18n="stepOneTitle">DOWNLOAD</h3><p data-i18n="stepOneText">Choose the full installer above and save it to your PC.</p></article>
+        <article><b>02</b><h3 data-i18n="stepTwoTitle">INSTALL</h3><p data-i18n="stepTwoText">Run the setup and select your My Summer Car installation folder.</p></article>
+        <article><b>03</b><h3 data-i18n="stepThreeTitle">PLAY</h3><p data-i18n="stepThreeText">Open SummerLink, create a room or join your friends.</p></article>
+      </div>
+    </section>
+
+    <div class="release-link">
+      <span data-i18n="needOlder">Looking for an older version or full release notes?</span>
+      <a href="https://github.com/blaackwood/SummerLink/releases" data-i18n="allReleases">VIEW ALL RELEASES ↗</a>
+    </div>
+  </main>
+
+  <footer>
+    <b>SUMMERLINK</b>
+    <p data-i18n="footerText">Made by the community, for the community. Free to play together.</p>
+    <a href="index.html" data-i18n="footerHome">HOME</a>　
+    <a href="https://github.com/blaackwood/SummerLink" data-i18n="footerSource">SOURCE</a>　
+    <a href="https://github.com/blaackwood/SummerLink/issues" data-i18n="footerSupport">SUPPORT</a>
+    <small data-i18n="footerCopyright">© 2026 SUMMERLINK COMMUNITY PROJECT</small>
+  </footer>
+  <script src="downloads.js"></script>
+</body>
+</html>
